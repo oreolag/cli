@@ -35,7 +35,7 @@ curl -H 'Cache-Control: no-cache' -fsSL https://oreol.ch/cli/install.sh | sudo b
 
 ## Install with Oreol Management
 
-Alternatively, use `omgmt` to install `odev` across your managed cluster. See the [Oreol MGMT installation guide.](https://oreolag.github.io/docs/mgmt/odev/installation/)
+Alternatively, use `omgmt` to install `odev` across your managed cluster. See the [Oreol MGMT installation guide.](https://oreolag.github.io/docs/mgmt/#installing-odev)
 <!-- docs:cli_readme_installation:end -->
 
 <!-- docs:cli_readme_supported_platforms:start -->
