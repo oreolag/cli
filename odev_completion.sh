@@ -150,8 +150,8 @@ _odev_completions() {
     return 0
   fi
 
-  # Relative dates for reservation history.
-  if [[ $cword -ge 4 && "${words[1]}" == "reserve" && "${words[2]}" == "list" && "$prev" == "--history" ]]; then
+  # Relative dates for reservation listing.
+  if [[ $cword -ge 4 && "${words[1]}" == "reserve" && "${words[2]}" == "list" && ( "$prev" == "--date" || "$prev" == "-d" ) ]]; then
     COMPREPLY=( $(compgen -W "today tomorrow yesterday" -- "$cur") )
     return 0
   fi

@@ -171,12 +171,12 @@ Use the configured `paths.booking_db` if the default path was changed.
 ```bash
 odev reserve
 odev reserve list
-odev reserve list --history 2026-11-01
+odev reserve list --date 2026-11-01
 odev get reserved
 ```
 
 The default view shows availability and active or upcoming reservations for
-today across all services. `--history` shows every reservation across all
+today across all services. `--date` shows every reservation across all
 services overlapping the selected day, including expired and cancelled bookings.
 Use `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`. Relative dates use the
 timezone of each service.
@@ -186,7 +186,7 @@ the tables when a server is free. On a booking server, the suggested target is
 the first free server in inventory order, checking the local service first.
 On a managed server, the suggestion remains the current machine. Reservations
 starting in less than five minutes do not count as free for this suggestion.
-`odev reserve list` (with or without `--history`) and piped output only print tables. Press Ctrl+C to leave the dialog.
+`odev reserve list` (with or without `--date`) and piped output only print tables. Press Ctrl+C to leave the dialog.
 
 Both views print the local or assigned service's table first, then show tables
 from the other services. Each service uses its own local date. Remote listing
@@ -263,7 +263,7 @@ Owners and administrators can cancel active or future bookings. Show the server,
 date and times before asking for confirmation, with No as the default. Keep
 cancelled bookings as history.
 Administrators are members of `odev-admins`. Cancellation preserves collaborators
-and the booking ID; `odev reserve list --history YYYY-MM-DD` includes the cancelled record.
+and the booking ID; `odev reserve list --date YYYY-MM-DD` includes the cancelled record.
 Cancellation releases the reservation immediately. The next session expiry
 check disconnects users who have no other active owned or shared booking.
 

@@ -45,17 +45,17 @@ if [[ -n "$parsed_flags" ]]; then
 fi
 
 # assign flags
-history=${V[history]:--}
+date=${V[date]:--}
 
 # list reservations
 list_args=(--list)
-if [[ "$history" != "-" ]]; then
-  if [[ "$history" != today && "$history" != yesterday && "$history" != tomorrow ]] &&
-     { [[ ! "$history" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
-       ! booking_day=$(date -d "$history" +%F 2>/dev/null) || [[ "$booking_day" != "$history" ]]; }; then
-    python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_booking_date -- "$history"
+if [[ "$date" != "-" ]]; then
+  if [[ "$date" != today && "$date" != yesterday && "$date" != tomorrow ]] &&
+     { [[ ! "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
+       ! booking_day=$(date -d "$date" +%F 2>/dev/null) || [[ "$booking_day" != "$date" ]]; }; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_booking_date -- "$date"
     exit 1
   fi
-  list_args+=(--date "$history")
+  list_args+=(--date "$date")
 fi
 exec python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" "${list_args[@]}"

@@ -259,7 +259,7 @@ else:
             self.inventory(name, machines)
             for script, args, expected in [
                 ("cmd/reserve.sh", [], "--list"),
-                ("cmd/reserve.sh", ["--history", "yesterday"], "--list --date yesterday"),
+                ("cmd/reserve/list.sh", ["--date", "yesterday"], "--list --date yesterday"),
                 ("cmd/get/reserved.sh", [], "--list --active"),
             ]:
                 with self.subTest(script=script, args=args):
@@ -305,8 +305,10 @@ else:
             self.assertEqual(help_result.returncode, 0, help_result.stderr)
             self.assertIn("USAGE:", help_result.stdout)
             self.assertIn("COMMANDS:", help_result.stdout)
-            self.assertIn("FLAGS:", help_result.stdout)
-            self.assertIn("--history", help_result.stdout)
+            self.assertNotIn("--date", help_result.stdout)
+            list_help = self.run_command("--help", script="cmd/reserve/list.sh")
+            self.assertEqual(list_help.returncode, 0, list_help.stderr)
+            self.assertIn("--date", list_help.stdout)
             self.assertNotIn("--active", help_result.stdout)
         for action in ["add", "share", "cancel"]:
             resolved = subprocess.run(

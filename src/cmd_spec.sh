@@ -51,7 +51,7 @@ if [[ "${KEY:-RESERVE}" == RESERVE* ]]; then
   # list
   RESERVE_LIST_DESCRIPTION="Show server availability and reservations"
   RESERVE_LIST_FLAGS=(
-    "history,,Show reservation history for date YYYY-MM-DD or today/yesterday/tomorrow,-,-"
+    "date,d,Show reservations for YYYY-MM-DD or today/yesterday/tomorrow,-,-"
   )
   RESERVE_LIST_FLAGS_MANDATORY=""
   # share
