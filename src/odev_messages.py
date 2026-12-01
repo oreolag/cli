@@ -22,6 +22,7 @@ MESSAGES = {
     "ssh_check_timed_out": "SSH check timed out: {0}",
     "booked_hosts_lookup_failed": "Could not retrieve booked hosts for {0}",
     "invalid_inventory": "Invalid inventory: {0}",
+    "invalid_cmdb": "Invalid CMDB: {0}",
     "missing_prerequisite": "Missing prerequisite: {0}",
     "invalid_numa": "Invalid NUMA: {0}",
     "invalid_device": "Invalid device: {0}",

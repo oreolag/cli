@@ -31,23 +31,27 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from odev_messages import print_message
+
 try:
     import yaml  # PyYAML
 except ImportError:
-    print(
-        "ERROR: PyYAML not installed. Install with: python3 -m pip install pyyaml",
-        file=sys.stderr,
-    )
+    print_message("missing_tool", "PyYAML", error=True)
     sys.exit(1)
 
 
 def load_yaml(path: Path) -> Dict[str, Any]:
-    if not path.exists():
-        print(f"ERROR: file not found: {path}", file=sys.stderr)
-        sys.exit(2)
-    with path.open("r", encoding="utf-8") as f:
-        data = yaml.safe_load(f) or {}
-        return data if isinstance(data, dict) else {}
+    try:
+        with path.open("r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+            return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        print_message("file_not_found", path, error=True)
+    except PermissionError:
+        print_message("permission_denied", path, error=True)
+    except (OSError, UnicodeError, yaml.YAMLError):
+        print_message("invalid_cmdb", path, error=True)
+    sys.exit(2)
 
 
 def find_by_id(items: Any, target_id: int) -> Optional[Dict[str, Any]]:
