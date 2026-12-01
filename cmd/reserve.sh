@@ -30,6 +30,9 @@ fi
 parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
 "$ODEV_PATH/cmd/reserve/list.sh" || exit 1
 
+# refresh the user's Ansible inventory quietly
+"$ODEV_PATH/src/get_ansible_hosts.sh" "$(id -un)" >/dev/null 2>&1 || true
+
 # Offer a reservation after the current availability table in an interactive terminal.
 if [[ $# -eq 0 && -t 0 && -t 1 ]]; then
   free_server="$(python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" --free-server)" || exit 1
