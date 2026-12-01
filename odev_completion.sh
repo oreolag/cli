@@ -156,6 +156,36 @@ _odev_completions() {
     return 0
   fi
 
+  # Relative dates for new reservations.
+  if [[ $cword -ge 4 && "${words[1]}" == "reserve" && "${words[2]}" == "add" && ( "$prev" == "--date" || "$prev" == "-d" ) ]]; then
+    COMPREPLY=( $(compgen -W "today tomorrow" -- "$cur") )
+    return 0
+  fi
+
+  # Reservable servers from the deployed booking inventory.
+  if [[ $cword -ge 4 && "${words[1]}" == "reserve" && "${words[2]}" == "add" && ( "$prev" == "--server" || "$prev" == "-s" ) ]]; then
+    local servers
+    servers="$(python3 - "$base" "${BOOKING_DB_FILE:-}" 2>/dev/null <<'PY'
+import sys
+from pathlib import Path
+import yaml
+
+base = Path(sys.argv[1])
+sys.path.insert(0, str(base / "src"))
+from booking_is_server import load_inventory
+
+path = sys.argv[2]
+if not path:
+    with (base / "vars.yml").open() as stream:
+        path = yaml.safe_load(stream)["paths"].get("booking") or "/opt/booking.yml"
+inventory = load_inventory(path)
+print("\n".join(sorted({server for entry in inventory["servers"] for server in entry["managed_servers"]})))
+PY
+    )"
+    COMPREPLY=( $(compgen -W "$servers" -- "$cur") )
+    return 0
+  fi
+
   # Repository names for Git operations.
   if [[ $cword -ge 3 && "${words[1]}" == "gh" ]]; then
     if [[ "$prev" == "--repository" || "$prev" == "-r" ]]; then
