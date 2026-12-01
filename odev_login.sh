@@ -138,16 +138,16 @@ echo ""
 
 sleep 0.5
 
-# check on build
-is_build=$($ODEV_PATH/src/is_server.sh "$ODEV_PATH" "build")
+# check on development
+is_development=$($ODEV_PATH/src/is_server.sh "$ODEV_PATH" "development")
 
 # run 
-if [ "$is_build" = "1" ]; then
+if [ "$is_development" = "1" ]; then
   echo "This is a ${bold}development${normal} server:"
   echo ""
   os_print
   cpu_print
-  $ODEV_PATH/src/odev_login_build.sh
+  $ODEV_PATH/src/odev_login_development.sh
 else
   echo "This is a ${bold}deployment${normal} server:"
   echo ""

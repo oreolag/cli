@@ -32,8 +32,8 @@ elif [ "$server_type" = "gpu" ]; then
     else
         echo "1"
     fi
-elif [ "$server_type" = "build" ]; then
-    # a build server does not have accel or gpu
+elif [ "$server_type" = "development" ]; then
+    # a development server does not have accel or gpu
     if [ "$accel" = "" ] && [ "$gpu" = "" ]; then
         echo "1"
     else
