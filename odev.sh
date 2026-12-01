@@ -270,4 +270,7 @@ if [[ ! -x "$script" ]]; then
   exit 1
 fi
 
+# check command permissions (including subcommands)
+"$ODEV_PATH/src/is_allowed.sh" "$ODEV_PATH" "$cmd" || exit $?
+
 exec "$script" "$@"

@@ -12,6 +12,9 @@ CLI_NAME="$(basename "$(dirname "$SCRIPT_DIR")")"
 SUBCOMMAND="update"
 ODEV_PATH="${ODEV_PATH:-"$(dirname "$SCRIPT_DIR")"}"
 
+# check command permissions
+"$ODEV_PATH/src/is_allowed.sh" "$ODEV_PATH" "$SUBCOMMAND" || exit $?
+
 # get hostname
 url="${HOSTNAME}"
 hostname="${url%%.*}"
@@ -26,13 +29,6 @@ COLOR_PASSED=$($ODEV_PATH/src/constant_get.sh $ODEV_PATH COLOR_PASSED)
 #ODEV_REPO="$(eval echo "$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" github odev_repo)")"
 ODEV_REPO=$($ODEV_PATH/src/constant_get.sh $ODEV_PATH ODEV_REPO)
 TMP_PATH="$(eval echo "$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths tmp)")"
-
-# check on users
-is_odev_admins=$($ODEV_PATH/src/is_member.sh $USER odev-admins)
-if [ "$is_odev_admins" = "0" ]; then
-  python3 "$ODEV_PATH/src/odev_messages.py" --error permission_denied -- "$USER"
-  exit 1
-fi
 
 # check on tools
 installed="$("$ODEV_PATH/src/required_tools_print.sh" "$ODEV_PATH" "gh")"

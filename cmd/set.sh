@@ -11,6 +11,9 @@ CLI_NAME="$(basename "$(dirname "$SCRIPT_DIR")")"
 SUBCOMMAND="-"
 ODEV_PATH="${ODEV_PATH:-"$(dirname "$SCRIPT_DIR")"}"
 
+# check command permissions
+"$ODEV_PATH/src/is_allowed.sh" "$ODEV_PATH" "$COMMAND" || exit $?
+
 # read workflow description
 KEY="$(printf '%s' "$COMMAND" | tr '[:lower:]' '[:upper:]')"
 command_description="$("$ODEV_PATH/src/cmd_description_read.sh" "$ODEV_PATH" "$KEY")"
