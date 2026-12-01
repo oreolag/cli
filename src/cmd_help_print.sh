@@ -87,7 +87,7 @@ echo ""
 echo "${bold}USAGE:${normal}"
 print_commands=false
 if [[ "$COMMAND" == reserve && "$SUBCOMMAND" == "-" ]]; then
-  echo "  $CLI_NAME $COMMAND [flags]"
+  echo "  $CLI_NAME $COMMAND"
   echo "  $CLI_NAME $COMMAND <command> [flags]"
   echo ""
   echo "${bold}COMMANDS:${normal}"
