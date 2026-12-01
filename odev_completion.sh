@@ -150,6 +150,12 @@ _odev_completions() {
     return 0
   fi
 
+  # Relative dates for reservation history.
+  if [[ $cword -ge 4 && "${words[1]}" == "reserve" && "${words[2]}" == "list" && "$prev" == "--history" ]]; then
+    COMPREPLY=( $(compgen -W "today tomorrow yesterday" -- "$cur") )
+    return 0
+  fi
+
   # Repository names for Git operations.
   if [[ $cword -ge 3 && "${words[1]}" == "gh" ]]; then
     if [[ "$prev" == "--repository" || "$prev" == "-r" ]]; then

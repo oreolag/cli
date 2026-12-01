@@ -31,9 +31,7 @@ if [[ "${KEY:-RESERVE}" == RESERVE* ]]; then
   if [[ -z "${BOOKING_TIMEZONE:-}" ]]; then
     BOOKING_TIMEZONE="$(bash "$ODEV_PATH/src/booking_timezone.sh" "$ODEV_PATH" 2>/dev/null)" || BOOKING_TIMEZONE="UTC"
   fi
-  RESERVE_FLAGS=(
-    "history,,Show reservation history for date YYYY-MM-DD or today/yesterday/tomorrow,-,-"
-  )
+  RESERVE_FLAGS=()
   # add
   RESERVE_ADD_DESCRIPTION="Reserve a server for a specific time" #(timezone: ${bold:-}$BOOKING_TIMEZONE${normal:-})
   RESERVE_ADD_FLAGS=(
@@ -50,6 +48,12 @@ if [[ "${KEY:-RESERVE}" == RESERVE* ]]; then
     "reservation,r,Reservation ID to cancel,-,-"
   )
   RESERVE_CANCEL_FLAGS_MANDATORY="reservation"
+  # list
+  RESERVE_LIST_DESCRIPTION="Show server availability and reservations"
+  RESERVE_LIST_FLAGS=(
+    "history,,Show reservation history for date YYYY-MM-DD or today/yesterday/tomorrow,-,-"
+  )
+  RESERVE_LIST_FLAGS_MANDATORY=""
   # share
   RESERVE_SHARE_DESCRIPTION="Share your booking with other users"
   RESERVE_SHARE_FLAGS=(
