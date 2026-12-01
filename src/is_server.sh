@@ -16,8 +16,13 @@ if [ "$server_type" = "booking" ]; then
 fi
 
 # get devices from CMDB
-accel=$($ODEV_PATH/src/cmdb_get.py cpu numa 0 accel)
-gpu=$($ODEV_PATH/src/cmdb_get.py cpu numa 0 gpu)
+numa_ids=$("$ODEV_PATH/src/cmdb_get.py" cpu numa | awk '$1 == "id:" {print $2}')
+accel=""
+gpu=""
+for numa_id in $numa_ids; do
+    accel+="$("$ODEV_PATH/src/cmdb_get.py" cpu numa "$numa_id" accel)"
+    gpu+="$("$ODEV_PATH/src/cmdb_get.py" cpu numa "$numa_id" gpu)"
+done
 
 # print
 if [ "$server_type" = "accel" ]; then
