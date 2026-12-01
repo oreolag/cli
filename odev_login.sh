@@ -138,22 +138,22 @@ echo ""
 
 sleep 0.5
 
-# check on development
-is_development=$($ODEV_PATH/src/is_server.sh "$ODEV_PATH" "development")
+# check on deployment
+is_deployment=$($ODEV_PATH/src/is_server.sh "$ODEV_PATH" "deployment")
 
 # run 
-if [ "$is_development" = "1" ]; then
-  echo "This is a ${bold}development${normal} server:"
-  echo ""
-  os_print
-  cpu_print
-  $ODEV_PATH/src/odev_login_development.sh
-else
+if [ "$is_deployment" = "1" ]; then
   echo "This is a ${bold}deployment${normal} server:"
   echo ""
   os_print
   cpu_print
   $ODEV_PATH/src/odev_login_deployment.sh
+else
+  echo "This is a ${bold}development${normal} server:"
+  echo ""
+  os_print
+  cpu_print
+  $ODEV_PATH/src/odev_login_development.sh
 fi
 
 sleep 0.5

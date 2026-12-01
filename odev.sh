@@ -92,12 +92,12 @@ else
   ts_status="Please install the Tailscale CLI"
 fi
 
-# check on development
+# check on server types
 # Booking status is optional; configuration errors must not disable other commands.
 if ! is_booking=$("$ODEV_PATH/src/is_server.sh" "$ODEV_PATH" "booking"); then
   is_booking=0
 fi
-is_development=$($ODEV_PATH/src/is_server.sh "$ODEV_PATH" "development")
+is_deployment=$($ODEV_PATH/src/is_server.sh "$ODEV_PATH" "deployment")
 
 print_booking_status() {
   if [[ "$is_booking" != "1" ]]; then
@@ -180,7 +180,7 @@ print_help() {
   printf '%s\n' "${bold}SERVER STATUS${normal}"
 
   # development or deployment
-  if [ "$is_development" = "0" ]; then
+  if [ "$is_deployment" = "1" ]; then
     echo "  This is a ${bold}deployment${normal} server"
   else
     echo "  This is a ${bold}development${normal} server"
