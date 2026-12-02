@@ -158,7 +158,9 @@ cmdb_print() {
     local topo="$1"
     local cmdb="$2"
 
-    if [[ -z "$cmdb" && -z "$topo" ]]; then
+    if [[ "$hostname" != "$local_hostname" ]]; then
+        echo "${cmdb:-na}"
+    elif [[ -z "$cmdb" && -z "$topo" ]]; then
         echo "na"
     elif [[ -n "$cmdb" && "$cmdb" == "$topo" ]]; then
         echo "$cmdb"
@@ -226,47 +228,41 @@ get_connection_name() {
     done
 }
 
-# Other servers are inspected from CMDB without running local hardware probes.
-if [[ "$hostname" != "$local_hostname" ]]; then
-    TMP_PATH="$(mktemp -d "$TMP_PATH/odev-examine.XXXXXXXX")" || exit 1
-    trap 'rm -rf -- "$TMP_PATH"' EXIT
-    python3 "$ODEV_PATH/src/examine_cmdb.py" "$CMDB_PATH/$hostname.yml" "$TMP_PATH" || exit 1
-    while IFS=$'\t' read -r label result; do
-        printf '%-19s: %s%s%s\n' "$label" "$bold" "$result" "$normal"
-    done < "$TMP_PATH/summary"
-    echo ""
-    while IFS=$'\t' read -r id cpus memory storage nics gpus accels; do
-        print_numa_table "$id" "$cpus" "$memory" "$storage" "$nics" "$gpus" "$accels"
-    done < "$TMP_PATH/numa"
-    exit 0
-fi
+# Use one rendering path; only the local server is checked against hardware.
+local_server=false
+[[ "$hostname" == "$local_hostname" ]] && local_server=true
+TMP_PATH="$(mktemp -d "$TMP_PATH/odev-examine.XXXXXXXX")" || exit 1
+trap 'rm -rf -- "$TMP_PATH"' EXIT
 
-# lstopo
-#rm -rf $TMP_PATH/lstopo_output
-sudo $ODEV_PATH/src/rm.sh "$ODEV_PATH" "$TMP_PATH/lstopo_output"
-
-lstopo-no-graphics 2>/dev/null > $TMP_PATH/lstopo_output
+local_probe() {
+    if [[ "$local_server" == true ]]; then
+        "$@"
+    fi
+}
 
 # CPU model
 #model_name_system=$($CMDB_PATH/cmdb_get_model.sh)
-model_name_system=$($ODEV_PATH/src/cmdb_get_model.sh)
+model_name_system=$(local_probe "$ODEV_PATH/src/cmdb_get_model.sh")
 model_name_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu model)
 model_name=$(cmdb_print "$model_name_system" "$model_name_cmdb")
 
 # CPU count
 #cpu_count_system=$($CMDB_PATH/cmdb_get_cpu.sh)
-cpu_count_system=$($ODEV_PATH/src/cmdb_get_cpu.sh)
+cpu_count_system=$(local_probe "$ODEV_PATH/src/cmdb_get_cpu.sh")
 cpu_count_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu count)
 cpu_count=$(cmdb_print "$cpu_count_system" "$cpu_count_cmdb")
 
 # total memory
 #total_memory_system=$($CMDB_PATH/cmdb_get_memory.sh)
-total_memory_system=$($ODEV_PATH/src/cmdb_get_memory.sh)
+total_memory_system=$(local_probe "$ODEV_PATH/src/cmdb_get_memory.sh")
 total_memory_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu memory)
 total_memory=$(cmdb_print "$total_memory_system" "$total_memory_cmdb")
 
 # total storage
-total_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT") || exit 1
+total_storage=$($ODEV_PATH/src/cmdb_get.py --db "$CMDB_PATH/$hostname.yml" cpu storage)
+if [[ "$local_server" == true ]]; then
+    total_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT") || exit 1
+fi
 
 # print CPU information
 #echo ""
@@ -276,64 +272,72 @@ echo "Total memory       : ${bold}$total_memory${normal}"
 echo "Total storage      : ${bold}$total_storage${normal}"
 echo ""
 
-# remove examine files
-for f in "$TMP_PATH"/examine_*; do
-    [ -e "$f" ] || continue
-    sudo "$ODEV_PATH/src/rm.sh" "$ODEV_PATH" "$f"
-done
-
-# NUMA lscpu loop 
-numa_nodes_lscpu=$(lscpu | grep -i "NUMA node(s)" | awk '{print $NF}')
-for ((i=0; i<numa_nodes_lscpu; i++)); do
+# Read NUMA IDs from the selected CMDB for both local and remote inspection.
+numa_ids="$(python3 - "$CMDB_PATH/$hostname.yml" "$ODEV_PATH/src" <<'PYNUMA'
+import sys
+sys.path.insert(0, sys.argv[2])
+from pathlib import Path
+from cmdb_get import load_yaml
+cpu = load_yaml(Path(sys.argv[1]))["devices"]["cpu"]
+if isinstance(cpu, list):
+    cpu = cpu[0]
+print(" ".join(str(node["id"]) for node in cpu.get("numa") or []))
+PYNUMA
+)" || exit 1
+for i in $numa_ids; do
     # CPU list
     #numa_cpus_system=$($CMDB_PATH/cmdb_get_cpu.sh $i)
-    numa_cpus_system=$($ODEV_PATH/src/cmdb_get_cpu.sh $i)
+    numa_cpus_system=$(local_probe "$ODEV_PATH/src/cmdb_get_cpu.sh" $i)
     numa_cpus_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu numa $i list)
     numa_cpus=$(cmdb_print "$numa_cpus_system" "$numa_cpus_cmdb")
     # memory
     #numa_memory_system=$($CMDB_PATH/cmdb_get_memory.sh $i)
-    numa_memory_system=$($ODEV_PATH/src/cmdb_get_memory.sh $i)
+    numa_memory_system=$(local_probe "$ODEV_PATH/src/cmdb_get_memory.sh" $i)
     numa_memory_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu numa $i memory)
     numa_memory=$(cmdb_print "$numa_memory_system" "$numa_memory_cmdb")
     # storage
-    numa_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT" "$i") || exit 1
+    numa_storage=$($ODEV_PATH/src/cmdb_get.py --db "$CMDB_PATH/$hostname.yml" cpu numa $i storage)
+    if [[ "$local_server" == true ]]; then
+        numa_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT" "$i") || exit 1
+    fi
     # endata NICs
     endata_idx_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu numa $i endata)
     endata_num_cmdb=$(wc -w <<< "$endata_idx_cmdb")
     # device loop
+    endata_num_ifconfig=0
     touch $TMP_PATH/examine_endata_$i
     for ((j=0; j<endata_num_cmdb; j++)); do
-        ports_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $j ports)
+        cmdb_id="$(python3 "$ODEV_PATH/src/cmdb_get_device_id.py" --db "$CMDB_PATH/$hostname.yml" --numa "$i" --type endata --index "$j")" || exit 1
+        ports_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $cmdb_id ports)
         # port loop
-        endata_num_ifconfig=0
         for ((k=0; k<ports_i_cmdb; k++)); do
             # cmdb values
-            name_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $j name $k)
-            mac_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $j mac $k)
-            ip_address_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $j ip_address $k)
-            ip_mask_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $j ip_mask $k)
+            name_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $cmdb_id name $k)
+            mac_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $cmdb_id mac $k)
+            ip_address_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $cmdb_id ip_address $k)
+            ip_mask_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $cmdb_id ip_mask $k)
             ip_mask_i_cmdb_mask=$(bits_to_mask "$ip_mask_i_cmdb")
             # ifconfig values
-            mac_i_ifconfig=$(ifconfig "$name_i_cmdb" 2>/dev/null | awk '/ether/{print $2}')
-            ip_address_i_ifconfig=$(ifconfig "$name_i_cmdb" 2>/dev/null | awk '/inet /{print $2}')
-            ip_mask_i_ifconfig=$(ifconfig "$name_i_cmdb" 2>/dev/null | awk '/inet /{print $4}')
+            mac_i_ifconfig=$(local_probe ifconfig "$name_i_cmdb" 2>/dev/null | awk '/ether/{print $2}')
+            ip_address_i_ifconfig=$(local_probe ifconfig "$name_i_cmdb" 2>/dev/null | awk '/inet /{print $2}')
+            ip_mask_i_ifconfig=$(local_probe ifconfig "$name_i_cmdb" 2>/dev/null | awk '/inet /{print $4}')
             # compare
-            if [[ "$mac_i_cmdb" == "$mac_i_ifconfig" && "$ip_address_i_cmdb" == "$ip_address_i_ifconfig" && "$ip_mask_i_cmdb_mask" == "$ip_mask_i_ifconfig" ]]; then
+            if [[ "$local_server" == false ]] || [[ "$mac_i_cmdb" == "$mac_i_ifconfig" && "$ip_address_i_cmdb" == "$ip_address_i_ifconfig" && "$ip_mask_i_cmdb_mask" == "$ip_mask_i_ifconfig" ]]; then
                 # increase counter
                 ((endata_num_ifconfig++))
 
                 # add to file
                 device_index="$j"
                 port_index="$k"
-                model=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $j model)
+                model=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $cmdb_id model)
                 serial_number="-"
-                bdf=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $j bdf $k)
-                ip_address="$ip_address_i_ifconfig/$ip_mask_i_cmdb"
-                mac_address="$mac_i_ifconfig"
+                bdf=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml endata $cmdb_id bdf $k)
+                ip_address="$ip_address_i_cmdb/$ip_mask_i_cmdb"
+                mac_address="$mac_i_cmdb"
                 connection_name="$name_i_cmdb"
                 # read previous line
                 last_line=$(tail -n 1 "$TMP_PATH/examine_endata_$i" 2>/dev/null || true)
-                if [[ -n "$last_line" ]]; then
+                if [[ "$k" -gt 0 && -n "$last_line" ]]; then
                     bdf_0=$(awk -F '\t' 'END{print $5}' "$TMP_PATH/examine_endata_$i")
                     is_consecutive=$(is_consecutive_bdf "$bdf_0" "$bdf")
                     if [ "$is_consecutive" = "1" ]; then
@@ -354,20 +358,23 @@ for ((i=0; i<numa_nodes_lscpu; i++)); do
     touch $TMP_PATH/examine_gpu_$i
     gpu_num_lspci=0
     for ((j=0; j<gpu_num_cmdb; j++)); do
-        vendor_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $j vendor)
-        bdf_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $j bdf)
-        [[ -n "$vendor_i_cmdb" && -n "$bdf_i_cmdb" ]] || continue
-        bdf_i_lspci=$(lspci -D | grep -i "^$bdf_i_cmdb.*$vendor_i_cmdb")
-        if [ ! "$bdf_i_lspci" = "" ]; then
+        cmdb_id="$(python3 "$ODEV_PATH/src/cmdb_get_device_id.py" --db "$CMDB_PATH/$hostname.yml" --numa "$i" --type gpu --index "$j")" || exit 1
+        vendor_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $cmdb_id vendor)
+        bdf_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $cmdb_id bdf)
+        if [[ "$local_server" == true ]]; then
+            [[ -n "$vendor_i_cmdb" && -n "$bdf_i_cmdb" ]] || continue
+        fi
+        bdf_i_lspci=$(local_probe lspci -D | grep -i "^$bdf_i_cmdb.*$vendor_i_cmdb")
+        if [[ "$local_server" == false || -n "$bdf_i_lspci" ]]; then
             # increase counter
             ((gpu_num_lspci++))
 
             # add to file
             device_index="$j"
             port_index="-"
-            model=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $j model)
-            serial_number=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $j uuid)
-            bdf=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $j bdf)
+            model=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $cmdb_id model)
+            serial_number=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $cmdb_id uuid)
+            bdf=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml gpu $cmdb_id bdf)
             ip_address="-"
             mac_address="-"
             connection_name="-"
@@ -382,21 +389,24 @@ for ((i=0; i<numa_nodes_lscpu; i++)); do
     touch $TMP_PATH/examine_accel_$i
     accel_num_lspci=0
     for ((j=0; j<accel_num_cmdb; j++)); do
-        vendor_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j vendor)
-        bdf_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j bdf)
-        [[ -n "$vendor_i_cmdb" && -n "$bdf_i_cmdb" ]] || continue
-        bdf_i_lspci=$(lspci -D | grep -i "^$bdf_i_cmdb.*$vendor_i_cmdb")
+        cmdb_id="$(python3 "$ODEV_PATH/src/cmdb_get_device_id.py" --db "$CMDB_PATH/$hostname.yml" --numa "$i" --type accel --index "$j")" || exit 1
+        vendor_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id vendor)
+        bdf_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id bdf)
+        if [[ "$local_server" == true ]]; then
+            [[ -n "$vendor_i_cmdb" && -n "$bdf_i_cmdb" ]] || continue
+        fi
+        bdf_i_lspci=$(local_probe lspci -D | grep -i "^$bdf_i_cmdb.*$vendor_i_cmdb")
         #bdf_i_lspci="0000:c4:00.0 Processing accelerators: Xilinx Corporation Alveo U55C" # remove for final version!!!!!!!
-        if [ ! "$bdf_i_lspci" = "" ]; then
+        if [[ "$local_server" == false || -n "$bdf_i_lspci" ]]; then
             # increase counter
             ((accel_num_lspci++))
 
             # add to file
             device_index="$j"
-            model=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j model)
-            serial_number=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j serial)
-            bdf=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j bdf)
-            ports_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j ports)
+            model=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id model)
+            serial_number=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id serial)
+            bdf=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id bdf)
+            ports_i_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id ports)
             # port loop
             for ((k=0; k<ports_i_cmdb; k++)); do
                 port_index=$k
@@ -407,14 +417,16 @@ for ((i=0; i<numa_nodes_lscpu; i++)); do
                     serial_number="-"
                     bdf="-"
                 fi
-                ip_address_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j ip_address $k)
-                ip_mask_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j ip_mask $k)
+                ip_address_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id ip_address $k)
+                ip_mask_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id ip_mask $k)
                 ip_address_cmdb="$ip_address_cmdb/$ip_mask_cmdb"
-                mac_address_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j mac $k)
+                mac_address_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id mac $k)
                 # check on connection name
-                connection_name_ifconfig=$(get_connection_name "$ip_address_cmdb" "$mac_address_cmdb")
-                connection_name_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $j name $k)
-                if [[ "$connection_name_cmdb" != "$connection_name_ifconfig" ]]; then
+                connection_name_ifconfig=$(local_probe get_connection_name "${ip_address_cmdb%/*}" "$mac_address_cmdb")
+                connection_name_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml accel $cmdb_id name $k)
+                if [[ "$local_server" == false ]]; then
+                    connection_name="$connection_name_cmdb"
+                elif [[ "$connection_name_cmdb" != "$connection_name_ifconfig" ]]; then
                     connection_name="-"
                 else
                     connection_name="$connection_name_ifconfig"
