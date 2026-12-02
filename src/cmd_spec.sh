@@ -89,8 +89,7 @@ DELETE_PLAYBOOK_FLAGS_MANDATORY="name"
 # examine 
 EXAMINE_DESCRIPTION="System and device inspection"
 EXAMINE_FLAGS=(
-  "server,s,Server name from the CMDB (default: current server),-,-"
-  "tools,t,Show installed tools,-,-"
+  "server,s,CMDB server name,-,-"
 )
 
 # get 
@@ -126,6 +125,12 @@ GET_OS_DESCRIPTION="Show operating system information"
 GET_OS_FLAGS=(
 )
 GET_OS_FLAGS_MANDATORY=""
+
+# tools
+GET_TOOLS_DESCRIPTION="Show installed tools"
+GET_TOOLS_FLAGS=(
+)
+GET_TOOLS_FLAGS_MANDATORY=""
 
 # tailscale
 GET_TAILSCALE_DESCRIPTION="Show Tailscale network information"

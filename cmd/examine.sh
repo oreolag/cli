@@ -48,12 +48,6 @@ print_both="0"
   "${flags[@]}" -- "$@" && exit 0 || true
 
 # parse and assign flags
-for argument in "$@"; do
-    if [[ "$argument" == "--tools" || "$argument" == "-t" ]]; then
-        "$ODEV_PATH/src/required_tools_print.sh" "$ODEV_PATH"
-        exit 0
-    fi
-done
 parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
 server="$hostname"
 while IFS='=' read -r key value; do
