@@ -125,6 +125,16 @@ if [[ "$SUBCOMMAND" != "-" && ${#PARAMS[@]} -eq 0 ]]; then
   echo "  This command has no flags."
 fi
 
+# Size the flag column to fit the longest option, keeping the usual minimum.
+flag_width=10
+for p in ${PARAMS[@]+"${PARAMS[@]}"}; do
+  [[ "$p" == *,* ]] || continue
+  name="${p%%,*}"
+  if [[ ${#name} -gt $flag_width ]]; then
+    flag_width=${#name}
+  fi
+done
+
 # print commands or flags
 for p in ${PARAMS[@]+"${PARAMS[@]}"}; do
   if [[ "$p" == --flags ]]; then
@@ -167,16 +177,16 @@ for p in ${PARAMS[@]+"${PARAMS[@]}"}; do
     printf "  %-16s %s\n" "$name" "$desc"
   elif [[ -n "$COMMAND" && -n "$SUBCOMMAND" ]]; then
     if [[ -n "$short" ]]; then
-      printf "  -%-1s, --%-10s %s%s\n" "$short" "$name" "$desc" "$suffix"
+      printf "  -%-1s, --%-*s %s%s\n" "$short" "$flag_width" "$name" "$desc" "$suffix"
     else
-      printf "      --%-10s %s%s\n" "$name" "$desc" "$suffix"
+      printf "      --%-*s %s%s\n" "$flag_width" "$name" "$desc" "$suffix"
     fi
   fi
 done
 
 echo ""
 echo "${bold}INHERITED FLAGS:${normal}"
-printf "  -%-1s, --%-10s %s\n" "h" "help" "Show this help"
+printf "  -%-1s, --%-*s %s\n" "h" "$flag_width" "help" "Show this help"
 
 
 # Resolve the same command as the CLI so personal and community workflows
