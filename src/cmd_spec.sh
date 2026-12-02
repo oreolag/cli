@@ -89,6 +89,7 @@ DELETE_PLAYBOOK_FLAGS_MANDATORY="name"
 # examine 
 EXAMINE_DESCRIPTION="System and device inspection"
 EXAMINE_FLAGS=(
+  "server,s,Server name from the CMDB (default: current server),-,-"
   "tools,t,Show installed tools,-,-"
 )
 

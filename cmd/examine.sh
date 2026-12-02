@@ -48,21 +48,29 @@ print_both="0"
   "${flags[@]}" -- "$@" && exit 0 || true
 
 # parse and assign flags
-flag=$1
-
-# check on flags
-if [[ -n "$flag" && "$flag" != "--tools" && "$flag" != "-t" ]]; then
-    python3 "$ODEV_PATH/src/odev_messages.py" --error unknown_flag -- "$flag"
+for argument in "$@"; do
+    if [[ "$argument" == "--tools" || "$argument" == "-t" ]]; then
+        "$ODEV_PATH/src/required_tools_print.sh" "$ODEV_PATH"
+        exit 0
+    fi
+done
+parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
+server="$hostname"
+while IFS='=' read -r key value; do
+    case "$key" in
+        server) [[ "$value" == "-" ]] || server="$value" ;;
+    esac
+done <<< "$parsed_flags"
+if [[ ! "$server" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_server -- "$server"
     exit 1
 fi
+local_hostname="$hostname"
+hostname="$server"
 
-# set command flags
-# ...
-
-# print tools
-if [ "$flag" = "--tools" ] || [ "$flag" = "-t" ]; then
-  $ODEV_PATH/src/required_tools_print.sh $ODEV_PATH
-  exit 0
+# Remote server records are deployed in the cmdb subdirectory.
+if [[ "$hostname" != "$local_hostname" && -f "$CMDB_PATH/cmdb/$hostname.yml" ]]; then
+    CMDB_PATH="$CMDB_PATH/cmdb"
 fi
 
 # check on CMDB
@@ -223,6 +231,21 @@ get_connection_name() {
         fi
     done
 }
+
+# Other servers are inspected from CMDB without running local hardware probes.
+if [[ "$hostname" != "$local_hostname" ]]; then
+    TMP_PATH="$(mktemp -d "$TMP_PATH/odev-examine.XXXXXXXX")" || exit 1
+    trap 'rm -rf -- "$TMP_PATH"' EXIT
+    python3 "$ODEV_PATH/src/examine_cmdb.py" "$CMDB_PATH/$hostname.yml" "$TMP_PATH" || exit 1
+    while IFS=$'\t' read -r label result; do
+        printf '%-19s: %s%s%s\n' "$label" "$bold" "$result" "$normal"
+    done < "$TMP_PATH/summary"
+    echo ""
+    while IFS=$'\t' read -r id cpus memory storage nics gpus accels; do
+        print_numa_table "$id" "$cpus" "$memory" "$storage" "$nics" "$gpus" "$accels"
+    done < "$TMP_PATH/numa"
+    exit 0
+fi
 
 # print operating system information
 . /etc/os-release

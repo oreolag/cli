@@ -150,6 +150,32 @@ _odev_completions() {
     return 0
   fi
 
+  # Server names from CMDB files containing hardware inventory.
+  if [[ $cword -ge 3 && "${words[1]}" == "examine" &&
+        ( "$prev" == "--server" || "$prev" == "-s" ) ]]; then
+    local cmdb_path servers
+    cmdb_path="$("$base/src/read_yml.py" --db "$base/vars.yml" paths cmdb 2>/dev/null)" || return 0
+    servers="$(python3 - "$cmdb_path" 2>/dev/null <<'PYCMDB'
+import sys
+from pathlib import Path
+import yaml
+
+root = Path(sys.argv[1])
+names = set()
+for path in sorted([*root.glob("*.yml"), *(root / "cmdb").glob("*.yml")]):
+    try:
+        data = yaml.safe_load(path.read_text())
+        if isinstance(data, dict) and isinstance(data.get("devices"), dict) and "cpu" in data["devices"]:
+            names.add(path.stem)
+    except (OSError, ValueError, yaml.YAMLError):
+        continue
+print("\n".join(sorted(names)))
+PYCMDB
+    )"
+    COMPREPLY=( $(compgen -W "$servers" -- "$cur") )
+    return 0
+  fi
+
   # Users for reservation sharing, including comma-separated lists.
   if [[ $cword -ge 4 && "${words[1]}" == "reserve" &&
         ( ( "${words[2]}" == "add" && "$prev" == "--shared" ) ||
