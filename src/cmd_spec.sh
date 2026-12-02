@@ -197,11 +197,12 @@ if [[ "${KEY:-SET_MTU}" == SET_MTU ]]; then
 fi
 SET_MTU_FLAGS=(
   "hosts,,Target host or group from ${bold}$INVENTORY_PATH/hosts_$USER${normal} (default: local),-,local"
-  "interface,i,Interface index (endata),-,-"
+  "endata,e,Data network device index within NUMA,-,-"
+  "numa,n,NUMA index (default: 0),-,0"
   "port,p,Interface port index,-,0"
   "value,v,MTU value,${mtu_min:-1500}-${mtu_max:-9000},${mtu_default:-1500}"
 )
-SET_MTU_FLAGS_MANDATORY="interface,value"
+SET_MTU_FLAGS_MANDATORY="endata,value"
 
 # update
 UPDATE_DESCRIPTION="Update odev to the latest release/main version"

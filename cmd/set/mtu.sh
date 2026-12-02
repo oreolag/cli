@@ -87,7 +87,8 @@ for field in "" ${mandatory_flags//,/ }; do
   fi
 
   # assign flags
-  interface=${V[interface]:--}
+  endata=${V[endata]:--}
+  numa=${V[numa]:-0}
   port=${V[port]:--}
   mtu=${V[value]:--}
   hosts=${V[hosts]:-local}
@@ -97,7 +98,8 @@ for field in "" ${mandatory_flags//,/ }; do
     python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_port -- "$port"
     exit 1
   fi
-  if [[ "$interface" != "-" ]]; then
+  if [[ "$endata" != "-" ]]; then
+    interface="$(python3 "$ODEV_PATH/src/cmdb_get_device_id.py" --numa "$numa" --type endata --index "$endata")" || exit 1
     # check on interface
     interface_cmdb=$($ODEV_PATH/src/cmdb_get.py endata $interface)
     interface_name_cmdb=""
