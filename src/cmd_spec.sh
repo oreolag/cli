@@ -121,6 +121,12 @@ GET_HOSTS_FLAGS=(
 )
 GET_HOSTS_FLAGS_MANDATORY=""
 
+# tailscale
+GET_TAILSCALE_DESCRIPTION="Show Tailscale network information"
+GET_TAILSCALE_FLAGS=(
+)
+GET_TAILSCALE_FLAGS_MANDATORY=""
+
 # reserved
 GET_RESERVED_DESCRIPTION="Show the servers you can use now"
 GET_RESERVED_FLAGS=()
