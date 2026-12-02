@@ -247,18 +247,6 @@ if [[ "$hostname" != "$local_hostname" ]]; then
     exit 0
 fi
 
-# print operating system information
-. /etc/os-release
-echo "Operating system   : ${bold}${NAME} ${VERSION}${normal}"
-description=$(lsb_release -d | awk -F'\t' '{print $2}' | sed 's/^[^0-9]*//')
-codename=$(lsb_release -c | awk -F':' '{print $2}' | xargs)
-linux_kernel=$(uname -r)
-uptime_info=$(uptime -p)
-echo "Description        : ${bold}$description${normal}"
-echo "Codename           : ${bold}$codename${normal}"
-echo "Linux kernel       : ${bold}$linux_kernel${normal}"
-echo "Uptime             : ${bold}$uptime_info${normal}"
-
 # lstopo
 #rm -rf $TMP_PATH/lstopo_output
 sudo $ODEV_PATH/src/rm.sh "$ODEV_PATH" "$TMP_PATH/lstopo_output"
@@ -287,7 +275,7 @@ total_memory=$(cmdb_print "$total_memory_system" "$total_memory_cmdb")
 total_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT") || exit 1
 
 # print CPU information
-echo ""
+#echo ""
 echo "CPU model          : ${bold}$model_name${normal}"
 echo "CPU(s)             : ${bold}$cpu_count${normal}"
 echo "Total memory       : ${bold}$total_memory${normal}"

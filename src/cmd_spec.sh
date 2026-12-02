@@ -121,6 +121,12 @@ GET_HOSTS_FLAGS=(
 )
 GET_HOSTS_FLAGS_MANDATORY=""
 
+# os
+GET_OS_DESCRIPTION="Show operating system information"
+GET_OS_FLAGS=(
+)
+GET_OS_FLAGS_MANDATORY=""
+
 # tailscale
 GET_TAILSCALE_DESCRIPTION="Show Tailscale network information"
 GET_TAILSCALE_FLAGS=(
