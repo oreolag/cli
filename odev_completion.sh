@@ -150,6 +150,31 @@ _odev_completions() {
     return 0
   fi
 
+  # Users for reservation sharing, including comma-separated lists.
+  if [[ $cword -ge 4 && "${words[1]}" == "reserve" &&
+        ( ( "${words[2]}" == "add" && "$prev" == "--shared" ) ||
+          ( "${words[2]}" == "share" && ( "$prev" == "--add" || "$prev" == "-a" || "$prev" == "--remove" ) ) ) ]]; then
+    local group_entry group_gid members candidate prefix="" partial="$cur"
+    group_entry="$(getent group odev-users 2>/dev/null)" || group_entry=""
+    IFS=: read -r _ _ group_gid members <<< "$group_entry"
+    if [[ "$cur" == *,* ]]; then
+      prefix="${cur%,*},"
+      partial="${cur##*,}"
+    fi
+    COMPREPLY=()
+    while IFS= read -r candidate; do
+      [[ -n "$candidate" && "$candidate" == "$partial"* ]] || continue
+      [[ ",$prefix" == *",$candidate,"* ]] && continue
+      COMPREPLY+=("$prefix$candidate")
+    done < <({
+      printf '%s\n' "$members" | tr ',' '\n'
+      if [[ -n "$group_gid" ]]; then
+        getent passwd 2>/dev/null | awk -F: -v gid="$group_gid" '$4 == gid { print $1 }'
+      fi
+    } | sort -u)
+    return 0
+  fi
+
   # Relative dates for reservation listing.
   if [[ $cword -ge 4 && "${words[1]}" == "reserve" && "${words[2]}" == "list" && ( "$prev" == "--date" || "$prev" == "-d" ) ]]; then
     COMPREPLY=( $(compgen -W "today tomorrow yesterday" -- "$cur") )
