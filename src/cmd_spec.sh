@@ -179,7 +179,7 @@ RUN_FLAGS=(
 RUN_PLAYBOOK_DESCRIPTION="Runs a playbook on the selected hosts"
 RUN_PLAYBOOK_FLAGS=(
   "name,n,Playbook name,-,-"
-  "hosts,,Target host or group from ${bold}$INVENTORY_PATH/hosts_$USER${normal} (default: local),-,local"
+  "hosts,,Target host or group from ${bold}$INVENTORY_PATH/hosts_$USER${normal},-,local"
   "vars,v,Extra variables (example: \"force=true value=10\"),-,-"
 )
 RUN_PLAYBOOK_FLAGS_MANDATORY="name"
@@ -196,7 +196,7 @@ if [[ "${KEY:-SET_MTU}" == SET_MTU ]]; then
   mtu_default="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" constants mtu_default)"
 fi
 SET_MTU_FLAGS=(
-  "hosts,,Target host or group from ${bold}$INVENTORY_PATH/hosts_$USER${normal} (default: local),-,local"
+  "hosts,,Target host or group from ${bold}$INVENTORY_PATH/hosts_$USER${normal},-,local"
   "endata,e,Data NIC index according to ${bold}odev examine${normal},-,-"
   "numa,n,Non-Uniform Memory Access (NUMA) index,-,0"
   "port,p,Port index,-,0"

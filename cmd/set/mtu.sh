@@ -52,9 +52,9 @@ mapfile -t flags < <("$ODEV_PATH/src/cmd_flags_read.sh" "$ODEV_PATH" "$KEY")
 mandatory_flags="$("$ODEV_PATH/src/cmd_mandatory_flags_read.sh" "$ODEV_PATH" "$KEY")"
 
 # (maybe) print help
-print_range="1"
+print_range="0"
 print_default="0"
-print_both="0"
+print_both="1"
 "$ODEV_PATH/src/cmd_help_print.sh" --maybe \
   "$CLI_NAME" "$COMMAND" "$SUBCOMMAND" "$command_description" \
   "$print_range" "$print_default" "$print_both" \
