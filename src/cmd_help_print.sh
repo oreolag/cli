@@ -96,6 +96,11 @@ elif [ "$SUBCOMMAND" = "examine" ] || [ "$SUBCOMMAND" = "update" ]; then
   echo "  $CLI_NAME $SUBCOMMAND [flags]"
   echo ""
   echo "${bold}FLAGS:${normal}"
+elif [[ "$COMMAND" == get && ( "$SUBCOMMAND" == ip || "$SUBCOMMAND" == mac ) ]]; then
+  echo "  $CLI_NAME $COMMAND $SUBCOMMAND --accel <index> [flags]"
+  echo "  $CLI_NAME $COMMAND $SUBCOMMAND --endata <index> [flags]"
+  echo ""
+  echo "${bold}FLAGS:${normal}"
 elif [ "$COMMAND" = "create" ] && [ "$SUBCOMMAND" = "workflow" ]; then
   #echo "  $CLI_NAME $COMMAND $SUBCOMMAND [--fork] [flags]"
   echo "  $CLI_NAME $COMMAND $SUBCOMMAND [flags]"

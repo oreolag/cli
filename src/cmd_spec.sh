@@ -97,23 +97,23 @@ GET_DESCRIPTION="System and device information retrieval"
 GET_FLAGS=(
 )
 # ip
-GET_IP_DESCRIPTION="Get the IP address of a specific device"
+GET_IP_DESCRIPTION="Get the IP address of a device according to ${bold}odev examine${normal}"
 GET_IP_FLAGS=(
-  "device,d,Device index,-,-"
-  "numa,n,Non-Uniform Memory Access (NUMA) index,-,-"
+  "accel,a,Accelerator index,-,-"
+  "endata,e,Data NIC index,-,-"
+  "numa,n,Non-Uniform Memory Access (NUMA) index,-,0"
   "port,p,Port index,-,0"
-  "type,t,Device type,accel|endata,endata"
 )
-GET_IP_FLAGS_MANDATORY="numa,device" #"numa,type,device,port"
+GET_IP_FLAGS_MANDATORY="endata"
 # mac
-GET_MAC_DESCRIPTION="Get the MAC address of a specific device"
+GET_MAC_DESCRIPTION="Get the MAC address of a device according to ${bold}odev examine${normal}"
 GET_MAC_FLAGS=(
-  "device,d,Device index,-,-"
-  "numa,n,Non-Uniform Memory Access (NUMA) index,-,-"
+  "accel,a,Accelerator index,-,-"
+  "endata,e,Data NIC index,-,-"
+  "numa,n,Non-Uniform Memory Access (NUMA) index,-,0"
   "port,p,Port index,-,0"
-  "type,t,Device type,accel|endata,endata"
 )
-GET_MAC_FLAGS_MANDATORY="numa,device" #"numa,type,device,port"
+GET_MAC_FLAGS_MANDATORY="endata"
 # hosts
 GET_HOSTS_DESCRIPTION="Show the Ansible inventory for your booked servers"
 GET_HOSTS_FLAGS=(
@@ -197,9 +197,9 @@ if [[ "${KEY:-SET_MTU}" == SET_MTU ]]; then
 fi
 SET_MTU_FLAGS=(
   "hosts,,Target host or group from ${bold}$INVENTORY_PATH/hosts_$USER${normal} (default: local),-,local"
-  "endata,e,Data network device index within NUMA,-,-"
-  "numa,n,NUMA index (default: 0),-,0"
-  "port,p,Interface port index,-,0"
+  "endata,e,Data NIC index according to ${bold}odev examine${normal},-,-"
+  "numa,n,Non-Uniform Memory Access (NUMA) index,-,0"
+  "port,p,Port index,-,0"
   "value,v,MTU value,${mtu_min:-1500}-${mtu_max:-9000},${mtu_default:-1500}"
 )
 SET_MTU_FLAGS_MANDATORY="endata,value"

@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUBCOMMAND="$(basename "${BASH_SOURCE[0]}" .sh)"
 
 # derive from SCRIPT_DIR
-CLI_NAME="$(basename "$(dirname "$SCRIPT_DIR")")"
+CLI_NAME="odev"
 COMMAND="$(basename "$SCRIPT_DIR")"
 ODEV_PATH="${ODEV_PATH:-"$(dirname "$SCRIPT_DIR")"}"
 
@@ -50,6 +50,22 @@ print_both="0"
 # parse flags
 parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
 
+# Select one device category before prompting.
+declare -A V=()
+while IFS='=' read -r k v; do
+  [[ -n "$k" ]] && V["$k"]="$v"
+done <<< "$parsed_flags"
+if [[ -n "${V[accel]+x}" && -n "${V[endata]+x}" ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error conflicting_flags -- --accel --endata
+  exit 1
+fi
+if [[ -n "${V[accel]+x}" ]]; then
+  type="accel"
+  mandatory_flags="accel"
+else
+  type="endata"
+fi
+
 # check supplied values first, then check each answer before the next question
 for field in "" ${mandatory_flags//,/ }; do
   if [[ -n "$field" && "${V[$field]:--}" != "-" ]]; then
@@ -67,57 +83,14 @@ for field in "" ${mandatory_flags//,/ }; do
   fi
 
   # assign flags
-  device=${V[device]:--}
-  numa=${V[numa]:--}
-  port=${V[port]:--}
-  type=${V[type]:--}
+  device_index=${V[$type]:--}
+  numa=${V[numa]:-0}
+  port=${V[port]:-0}
 
-  #echo "device: $device"
-  #echo "numa: $numa"
-  #echo "port: $port"
-  #echo "type: $type"
-  #exit
-
-  # check on numa
-  numa_devices=""
-  if [[ "$numa" != "-" ]]; then
-    numa_devices=$($ODEV_PATH/src/cmdb_get.py cpu numa $numa $type)
-    if [[ ! "$numa" =~ ^[0-9]+$ ]] || [ "$numa_devices" = "" ]; then
-      python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_numa -- "$numa"
-      exit 1
-    fi
-  fi
-
-  # check on device
-  if [[ "$device" != "-" ]]; then
-    device_cmdb=$("$ODEV_PATH/src/cmdb_get.py" "$type" "$device")
-    if [[ ! "$device" =~ ^[0-9]+$ || -z "$device_cmdb" ]]; then
-      python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_device -- "$device"
-      exit 1
-    fi
-  fi
-  if [[ "$numa" != "-" && "$device" != "-" ]]; then
-    found=""
-    if [[ ! "$device" =~ ^[0-9]+$ ]]; then
-      #echo "Invalid device: $device"
-      #exit 1
-      found="0"
-    else
-      # check if device is part of numa
-      found="0"
-      for d in $numa_devices; do
-        if [[ "$d" == "$device" ]]; then
-          found="1"
-          break
-        fi
-      done
-    fi
-
-    # print error
-    if [[ "$found" == "0" ]]; then
-      python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_device -- "$device"
-      exit 1
-    fi
+  # Resolve the device index within the selected NUMA region.
+  device="-"
+  if [[ "$device_index" != "-" ]]; then
+    device="$(python3 "$ODEV_PATH/src/cmdb_get_device_id.py" --numa "$numa" --type "$type" --index "$device_index")" || exit 1
   fi
 
   # check on port
