@@ -65,4 +65,5 @@ done
 
 # The helper writes numbered configs in its working directory.
 cd "$project_path"
-exec python3 "$ODEV_PATH/src/config_add.py" config_spec.json
+config_file="$(python3 "$ODEV_PATH/src/config_add.py" config_spec.json)" || exit $?
+python3 "$ODEV_PATH/src/odev_messages.py" --success created_config "$config_file"
