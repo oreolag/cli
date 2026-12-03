@@ -22,7 +22,6 @@ normal=$(tput sgr0)
 
 # constants
 WORKFLOWS_USER_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" workflows)" || exit 1
-
 WORKFLOW_COMMAND_PATH="$ODEV_PATH/users/$(id -un)/workflows"
 
 # check on users
@@ -122,7 +121,9 @@ if [[ "$target" == "$WORKFLOWS_USER_PATH/"* ]]; then
     done
 
     # Confirm before deleting the workflow.
-    printf "Delete workflow '%s'? [y/N]: " "$name"
+    repository="$(git remote get-url origin)" || exit 1
+    confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_delete_repository_item workflow "$name" "$repository")" || exit 1
+    printf '%s' "$confirmation"
     IFS= read -r answer || exit 0
     case "$answer" in
       [yY]|[yY][eE][sS]) ;;
@@ -166,3 +167,5 @@ else
   python3 "$ODEV_PATH/src/odev_messages.py" --error workflow_cannot_be_deleted "$name"
   exit 1
 fi
+
+# author: https://github.com/jmoya82

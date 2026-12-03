@@ -42,6 +42,7 @@ MESSAGES = {
     "invalid_project_name": "Invalid project name: {0}",
     "confirm_delete_project": "Delete project '{0}'? [y/N]: ",
     "confirm_delete_project_repository": "Delete project '{0}' and its repository in '{1}'? [y/N]: ",
+    "confirm_delete_repository_item": "Delete {0} '{1}' from repository '{2}'? [y/N]: ",
     "invalid_workflow_name": "Invalid workflow name: {0}",
     "link_creation_failed": "Link creation failed: {0}",
     "created_workflow": "Workflow created: {0}",

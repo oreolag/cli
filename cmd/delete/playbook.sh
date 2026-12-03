@@ -22,7 +22,6 @@ normal=$(tput sgr0)
 
 # constants
 PLAYBOOKS_USER_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" playbooks)" || exit 1
-
 PLAYBOOKS_PATH="$ODEV_PATH/submodules/playbooks"
 
 # check on users
@@ -128,6 +127,16 @@ targets=("$name.yml")
 if git ls-files --error-unmatch -- "${name}_vars.yml" >/dev/null 2>&1; then
   targets+=("${name}_vars.yml")
 fi
+
+# Confirm before deleting the playbook.
+repository="$(git remote get-url origin)" || exit 1
+confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_delete_repository_item playbook "$name" "$repository")" || exit 1
+printf '%s' "$confirmation"
+IFS= read -r answer || exit 0
+case "$answer" in
+  [yY]|[yY][eE][sS]) ;;
+  *) exit 0 ;;
+esac
 
 # delete and commit only this playbook, then push the checked branch
 git rm -- "${targets[@]}" || exit 1
