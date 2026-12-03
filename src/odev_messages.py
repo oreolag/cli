@@ -40,6 +40,8 @@ MESSAGES = {
     "template_not_found": "Template not found: {0}",
     "project_not_found": "Project not found: {0}",
     "invalid_project_name": "Invalid project name: {0}",
+    "confirm_delete_project": "Delete project '{0}'? [y/N]: ",
+    "confirm_delete_project_repository": "Delete project '{0}' and its repository in '{1}'? [y/N]: ",
     "invalid_workflow_name": "Invalid workflow name: {0}",
     "link_creation_failed": "Link creation failed: {0}",
     "created_workflow": "Workflow created: {0}",
