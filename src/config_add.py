@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Prompt for settings from JSON definitions and create a numbered config."""
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+
+def validate(name, value, definition):
+    kind = definition["type"]
+    if kind == "integer":
+        valid_type = type(value) is int
+    elif kind == "number":
+        valid_type = type(value) in (int, float)
+    elif kind == "string":
+        valid_type = isinstance(value, str)
+    else:
+        raise ValueError(f"Unsupported parameter type for {name}: {kind}")
+    if not valid_type:
+        raise ValueError(f"{name} must have type {kind}")
+    if kind in ("integer", "number"):
+        if not math.isfinite(value):
+            raise ValueError(f"{name} must be finite")
+        if "min" in definition and value < definition["min"]:
+            raise ValueError(f"{name} must be at least {definition['min']}")
+        if "max" in definition and value > definition["max"]:
+            raise ValueError(f"{name} must be at most {definition['max']}")
+    if "choices" in definition and value not in definition["choices"]:
+        raise ValueError(f"{name} must be one of {definition['choices']}")
+    return value
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("definitions", type=Path, help="Parameter definitions, e.g. matrix_config.json")
+    args = parser.parse_args()
+    try:
+        with args.definitions.open(encoding="utf-8") as stream:
+            definitions = json.load(stream)
+        if not isinstance(definitions, dict) or not definitions:
+            raise ValueError("Parameter definitions must be a nonempty JSON object")
+        converters = {"integer": int, "number": float, "string": str}
+        for name, definition in definitions.items():
+            if not isinstance(definition, dict):
+                raise ValueError(f"Invalid definition for {name}")
+            validate(name, definition["default"], definition)
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
+        parser.error(f"Cannot read parameter definitions: {error}")
+
+    config = {}
+    try:
+        for name, definition in definitions.items():
+            prompt = name
+            if "choices" in definition:
+                prompt += " (" + "|".join(str(value) for value in definition["choices"]) + ")"
+            elif "min" in definition and "max" in definition:
+                prompt += f" ({definition['min']}-{definition['max']})"
+            elif "min" in definition:
+                prompt += f" (>={definition['min']})"
+            elif "max" in definition:
+                prompt += f" (<={definition['max']})"
+            prompt += f" [{definition['default']}]: "
+            while True:
+                answer = input(prompt).strip()
+                try:
+                    value = (converters[definition["type"]](answer) if answer
+                             else definition["default"])
+                    config[name] = validate(name, value, definition)
+                    break
+                except (ValueError, TypeError, OverflowError):
+                    # Repeat exactly the same prompt, without an error message.
+                    continue
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return 1
+
+    # No output file is created until every answer is valid.
+    content = json.dumps(config, indent=2, allow_nan=False) + "\n"
+
+    # Exclusive creation also prevents overwrites by concurrent invocations.
+    number = 1
+    while True:
+        output = Path(f"config_{number:03d}.json")
+        try:
+            with output.open("x", encoding="utf-8") as stream:
+                stream.write(content)
+            break
+        except FileExistsError:
+            number += 1
+        except OSError as error:
+            parser.error(f"Cannot create configuration: {error}")
+    print(f"Created {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
