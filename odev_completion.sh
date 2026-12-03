@@ -237,6 +237,38 @@ PY
     return 0
   fi
 
+  # Config creation: workflow/project folders, including manually created projects.
+  if [[ $cword -ge 3 && "${words[1]}" == "create" && "${words[2]}" == "config" &&
+        ( "$prev" == "--workflow" || "$prev" == "-w" ||
+          "$prev" == "--project" || "$prev" == "-p" ) ]]; then
+    local config_projects_path config_folder config_candidate config_name config_workflow="" config_i
+    COMPREPLY=()
+    config_projects_path="$(python3 "$base/src/odev_path.py" projects 2>/dev/null)" || return 0
+    config_folder="$config_projects_path"
+    if [[ "$prev" == "--project" || "$prev" == "-p" ]]; then
+      for (( config_i=3; config_i < cword; config_i++ )); do
+        case "${words[config_i]}" in
+          --workflow|-w)
+            config_workflow="${words[config_i+1]:-}"
+            ;;
+          --workflow=*)
+            config_workflow="${words[config_i]#--workflow=}"
+            ;;
+        esac
+      done
+      [[ "$config_workflow" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]] || return 0
+      config_folder="$config_projects_path/$config_workflow"
+    fi
+    for config_candidate in "$config_folder/"*/; do
+      [[ -d "$config_candidate" ]] || continue
+      config_name="${config_candidate%/}"
+      config_name="${config_name##*/}"
+      [[ "$config_name" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]] || continue
+      [[ "$config_name" == "$cur"* ]] && COMPREPLY+=("$config_name")
+    done
+    return 0
+  fi
+
   # Repository names for Git operations.
   if [[ $cword -ge 3 && "${words[1]}" == "gh" ]]; then
     if [[ "$prev" == "--repository" || "$prev" == "-r" ]]; then
