@@ -1,0 +1,108 @@
+# Standalone matrix example
+
+A standalone Python application, independent of Slurm. Commands below assume
+you are in this template directory (or a project created from it).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 /opt/odev/src/config_add.py config_spec.json
+python3 matrix.py --config config_001.json
+```
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `config_spec.json` | Parameter definitions: types, defaults, inclusive ranges and choices. |
+| `/opt/odev/src/config_add.py` | Shared odev helper that validates settings and creates numbered configs. |
+| `config_001.json` | Generated values for one experiment; read by `matrix.py`. |
+| `matrix.py` | Matrix calculation and correctness check. |
+
+## Create an experiment
+
+The definitions currently allow:
+
+| Parameter | Default | Valid values |
+|---|---|---|
+| `matrix_size` | `3` | Integer from 1 to 4096 |
+| `precision` | `float64` | `float32` or `float64` |
+| `a_value` | `1.0` | Finite number from -100 to 100 |
+| `b_value` | `2.0` | Finite number from -100 to 100 |
+
+Edit `config_spec.json` to change defaults or accepted ranges. The generator
+reads the JSON definitions file passed as a positional argument, uses Python's
+standard library, and writes experiment files in the current directory.
+
+```bash
+python3 /opt/odev/src/config_add.py config_spec.json
+matrix_size (1-4096) [3]: 128
+precision (float32|float64) [float64]: float32
+a_value (-100-100) [1.0]:
+b_value (-100-100) [2.0]:
+```
+
+On the first invocation this creates `config_001.json`:
+
+```json
+{
+  "matrix_size": 128,
+  "precision": "float32",
+  "a_value": 1.0,
+  "b_value": 2.0
+}
+```
+
+Press Enter to accept a default. Invalid input repeats the same prompt without
+an intervening error message. Fields are asked in their definitions-file order.
+Subsequent invocations create
+`config_002.json`, and so on, choosing the first unused positive number.
+Existing files are never overwritten. No file is created until all answers are
+valid. Ctrl+C or end-of-input cancels without creating a config.
+Use `python3 /opt/odev/src/config_add.py --help` for command usage.
+
+The definitions file is not an experiment config. Run the generated file:
+
+```bash
+python3 matrix.py --config config_001.json
+```
+
+`matrix.py` retains basic input checks but does not read the definitions or enforce
+their experiment ranges. Manually edited configs bypass the generator's bounds.
+
+## Read the calculation
+
+`matrix.py` performs four steps:
+
+1. Read the four application parameters from the experiment config.
+2. Create square matrices filled with `a_value` and `b_value`, respectively.
+3. Calculate `C = A @ B` using NumPy (`@` means matrix multiplication).
+4. Verify that every result element equals `matrix_size * a_value * b_value`.
+
+With the defaults, the result is:
+
+```text
+[[6. 6. 6.]
+ [6. 6. 6.]
+ [6. 6. 6.]]
+```
+
+The program prints A, B and C for sizes up to 5, then reports whether the check
+passed. An incorrect result exits with an error. `float32` uses half the matrix
+storage of `float64`, with lower numerical precision. Larger matrices use more
+memory and computation; start small. The constant inputs make results easy to
+inspect; this is a learning example, not a comprehensive numerical benchmark.
+
+The application contains no workers, CPU-affinity handling, Slurm variables or
+scheduler metadata. NumPy may use multiple threads according to its numerical
+backend and execution environment.
+
+## Helper location and Slurm
+
+The examples use the installed helper at `/opt/odev/src/config_add.py`. When
+working directly in this repository, use `../../src/config_add.py` instead.
+The helper is shared; it is not copied into each application template.
+
+The Slurm job template is kept separately in `../slurm`. See its README for
+submitting this application on an already configured Slurm cluster.
