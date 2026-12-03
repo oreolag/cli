@@ -33,7 +33,7 @@ def validate(name, value, definition):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("definitions", type=Path, help="Parameter definitions, e.g. matrix_config.json")
+    parser.add_argument("definitions", type=Path, help="Parameter definitions, e.g. config_spec.json")
     args = parser.parse_args()
     try:
         with args.definitions.open(encoding="utf-8") as stream:

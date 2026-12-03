@@ -151,6 +151,13 @@ IFCONFIG_FLAGS=(
 CREATE_DESCRIPTION="Create a new playbook, project or workflow"
 CREATE_FLAGS=(
 )
+# config
+CREATE_CONFIG_DESCRIPTION="Create an experiment configuration inside an existing project"
+CREATE_CONFIG_FLAGS=(
+  "workflow,w,Workflow name,-,-"
+  "project,p,Project name,-,-"
+)
+CREATE_CONFIG_FLAGS_MANDATORY="workflow,project"
 # playbook
 CREATE_PLAYBOOK_DESCRIPTION="Adds a new playbook to ${bold}$PLAYBOOKS_USER_PATH${normal}"
 CREATE_PLAYBOOK_FLAGS=(

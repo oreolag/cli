@@ -11,6 +11,17 @@ python3 /opt/odev/src/config_add.py config_spec.json
 python3 matrix.py --config config_001.json
 ```
 
+For an existing odev project, generate its config from any directory with:
+
+```bash
+odev create config --workflow python --project manual_project
+```
+
+This reads `<odev_data_path>/projects/python/manual_project/config_spec.json`
+and saves the numbered config in that project. Missing workflow/project flags
+are prompted using the usual odev dialogs. This command needs neither GitHub
+authentication nor an installed Python workflow when the project already exists.
+
 ## Files
 
 | File | Purpose |

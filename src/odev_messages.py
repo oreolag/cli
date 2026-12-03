@@ -39,6 +39,7 @@ MESSAGES = {
     "repository_already_exists": "Repository already exists: {0}",
     "template_not_found": "Template not found: {0}",
     "project_not_found": "Project not found: {0}",
+    "invalid_project_name": "Invalid project name: {0}",
     "invalid_workflow_name": "Invalid workflow name: {0}",
     "link_creation_failed": "Link creation failed: {0}",
     "created_workflow": "Workflow created: {0}",
