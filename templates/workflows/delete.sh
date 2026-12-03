@@ -88,14 +88,6 @@ if [[ ! -d "$PROJECTS_PATH/$SUBCOMMAND/$name" ]]; then
   exit 1
 fi
 
-# Confirm before deleting the project.
-printf "Delete project '%s'? [y/N]: " "$name"
-IFS= read -r answer || exit 0
-case "$answer" in
-  [yY]|[yY][eE][sS]) ;;
-  *) exit 0 ;;
-esac
-
 # get push option
 push=$(cat "$PROJECTS_PATH/$SUBCOMMAND/$name/GITHUB_PUSH")
 remote_deleted="0"
@@ -118,6 +110,15 @@ if [ "$push" = "1" ]; then
     exit 1
   fi
 
+  # Confirm before deleting the project and its repository.
+  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_delete_project_repository "$name" "$github_user")" || exit 1
+  printf '%s' "$confirmation"
+  IFS= read -r answer || exit 0
+  case "$answer" in
+    [yY]|[yY][eE][sS]) ;;
+    *) exit 0 ;;
+  esac
+
   # delete remote repository
   if gh repo delete "${github_user}/${github_name}" --yes >/dev/null 2>&1; then
     remote_deleted="1"
@@ -131,6 +132,15 @@ if [ "$push" = "1" ]; then
       exit 1
     fi
   fi
+else
+  # Confirm before deleting the project.
+  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_delete_project "$name")" || exit 1
+  printf '%s' "$confirmation"
+  IFS= read -r answer || exit 0
+  case "$answer" in
+    [yY]|[yY][eE][sS]) ;;
+    *) exit 0 ;;
+  esac
 fi
 
 # delete local project
@@ -142,3 +152,5 @@ fi
 if [ "$remote_deleted" = "1" ]; then
   echo -e "${COLOR_PASSED}✓${normal} Repository deleted: $github_user/$github_name"
 fi
+
+# author: https://github.com/jmoya82
