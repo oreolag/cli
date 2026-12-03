@@ -5,6 +5,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import sys
 
 
 def validate(name, value, definition):
@@ -62,7 +63,9 @@ def main():
                 prompt += f" (<={definition['max']})"
             prompt += f" [{definition['default']}]: "
             while True:
-                answer = input(prompt).strip()
+                # Keep prompts visible when the caller captures the result path.
+                print(prompt, end="", file=sys.stderr, flush=True)
+                answer = input().strip()
                 try:
                     value = (converters[definition["type"]](answer) if answer
                              else definition["default"])
@@ -72,7 +75,7 @@ def main():
                     # Repeat exactly the same prompt, without an error message.
                     continue
     except (EOFError, KeyboardInterrupt):
-        print()
+        print(file=sys.stderr)
         return 1
 
     # No output file is created until every answer is valid.
@@ -90,7 +93,8 @@ def main():
             number += 1
         except OSError as error:
             parser.error(f"Cannot create configuration: {error}")
-    print(f"Created {output}")
+    # Return the filename; the odev command owns its user-facing success message.
+    print(output)
     return 0
 
 
