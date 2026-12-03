@@ -269,6 +269,37 @@ PY
     return 0
   fi
 
+  # Python experiment indices from the selected project's existing configs.
+  if [[ $cword -ge 3 && "${words[1]}" == "run" && "${words[2]}" == "python" &&
+        ( "$prev" == "--config" || "$prev" == "-c" ) ]]; then
+    local python_project="" python_projects_path python_indices python_i
+    COMPREPLY=()
+    for (( python_i=3; python_i < cword; python_i++ )); do
+      case "${words[python_i]}" in
+        --name|-n) python_project="${words[python_i+1]:-}" ;;
+        --name=*) python_project="${words[python_i]#--name=}" ;;
+      esac
+    done
+    [[ "$python_project" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]] || return 0
+    python_projects_path="$(python3 "$base/src/odev_path.py" projects 2>/dev/null)" || return 0
+    python_indices="$(python3 - "$python_projects_path/python/$python_project" 2>/dev/null <<'PYCONFIG'
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+
+indices = Counter()
+for path in Path(sys.argv[1]).glob("config_*.json"):
+    match = re.fullmatch(r"config_([0-9]+)\.json", path.name)
+    if path.is_file() and match and int(match[1]) > 0:
+        indices[int(match[1])] += 1
+print("\n".join(str(index) for index in sorted(indices) if indices[index] == 1))
+PYCONFIG
+    )" || return 0
+    COMPREPLY=( $(compgen -W "$python_indices" -- "$cur") )
+    return 0
+  fi
+
   # Repository names for Git operations.
   if [[ $cword -ge 3 && "${words[1]}" == "gh" ]]; then
     if [[ "$prev" == "--repository" || "$prev" == "-r" ]]; then

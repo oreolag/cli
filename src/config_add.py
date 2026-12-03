@@ -5,7 +5,10 @@ import argparse
 import json
 import math
 from pathlib import Path
+import re
 import sys
+
+import yaml
 
 
 def validate(name, value, definition):
@@ -36,6 +39,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("definitions", type=Path, help="Parameter definitions, e.g. config_spec.json")
     args = parser.parse_args()
+    try:
+        with (Path(__file__).resolve().parents[1] / "vars.yml").open(encoding="utf-8") as stream:
+            settings = yaml.safe_load(stream)
+        index_width = settings.get("config_index_width", 3)
+        if type(index_width) is not int or index_width < 1:
+            raise ValueError("config_index_width must be a positive integer")
+    except (OSError, ValueError, AttributeError, yaml.YAMLError) as error:
+        parser.error(f"Cannot read configuration numbering settings: {error}")
     try:
         with args.definitions.open(encoding="utf-8") as stream:
             definitions = json.load(stream)
@@ -82,9 +93,18 @@ def main():
     content = json.dumps(config, indent=2, allow_nan=False) + "\n"
 
     # Exclusive creation also prevents overwrites by concurrent invocations.
+    # Preserve index identity if the configured width changes later.
+    used_indices = set()
+    for path in Path.cwd().glob("config_*.json"):
+        match = re.fullmatch(r"config_([0-9]+)\.json", path.name)
+        if match:
+            used_indices.add(int(match[1]))
     number = 1
     while True:
-        output = Path(f"config_{number:03d}.json")
+        if number in used_indices:
+            number += 1
+            continue
+        output = Path(f"config_{number:0{index_width}d}.json")
         try:
             with output.open("x", encoding="utf-8") as stream:
                 stream.write(content)

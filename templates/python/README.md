@@ -44,7 +44,10 @@ The definitions currently allow:
 
 Edit `config_spec.json` to change defaults or accepted ranges. The generator
 reads the JSON definitions file passed as a positional argument, uses Python's
-standard library, and writes experiment files in the current directory.
+standard library plus odev's PyYAML dependency, and writes experiment files in
+the current directory. Filename padding follows `config_index_width` in the CLI's
+`vars.yml` (default: 3, giving `config_001.json`). This is a minimum width, not an
+index limit. Existing indices are skipped even if their filename padding differs.
 
 ```bash
 python3 /opt/odev/src/config_add.py config_spec.json

@@ -1,5 +1,8 @@
 ---
 
+# Minimum number of digits in generated configuration filenames.
+config_index_width: 3
+
 # constants
 constants:
   # networking
