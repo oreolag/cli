@@ -15,6 +15,8 @@ MESSAGES = {
     "invalid_value": "Invalid value for {0}: '{1}' (expected: {2})",
     "invalid_playbook_variables": "Invalid playbook variables: {0}",
     "project_already_exists": "Project already exists: {0}",
+    "created_project": "Project created: {0}",
+    "deleted_project": "Project deleted: {0}",
     "invalid_devices_format": "Invalid devices format: {0}",
     "invalid_device_index": "Invalid device index: {0}",
     "invalid_typed_device_index": "Invalid {0} index: {1}",

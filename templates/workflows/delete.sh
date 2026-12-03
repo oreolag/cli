@@ -145,12 +145,7 @@ fi
 
 # delete local project
 if rm -rf -- "$PROJECTS_PATH/$SUBCOMMAND/$name"; then
-  echo "Project deleted: $SUBCOMMAND/$name"
-fi
-
-# report GitHub
-if [ "$remote_deleted" = "1" ]; then
-  echo -e "${COLOR_PASSED}✓${normal} Repository deleted: $github_user/$github_name"
+  python3 "$ODEV_PATH/src/odev_messages.py" --success deleted_project "$SUBCOMMAND/$name"
 fi
 
 # author: https://github.com/jmoya82
