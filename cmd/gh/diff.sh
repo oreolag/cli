@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# example: odev gh diff --repository workflows
+# example: odev gh diff --workflows
 
 # get script location
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,7 +45,27 @@ print_both="0"
   "${flags[@]}" -- "$@" && exit 0 || true
 
 # parse flags
-parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
+# Select one repository using a value-free flag.
+repository=""
+for arg in "$@"; do
+  case "$arg" in
+    --playbooks|-p) selected_repository="playbooks" ;;
+    --workflows|-w) selected_repository="workflows" ;;
+    *) python3 "$ODEV_PATH/src/odev_messages.py" --error unknown_flag -- "$arg"; exit 1 ;;
+  esac
+  if [[ -n "$repository" && "$repository" != "$selected_repository" ]]; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error conflicting_flags -- --playbooks --workflows
+    exit 1
+  fi
+  repository="$selected_repository"
+done
+repository_args=()
+[[ -z "$repository" ]] || repository_args=(--repository "$repository")
+# Reuse the standard parser and repository-choice dialog internally.
+flags=("repository,,Repository,playbooks|workflows,-")
+mandatory_flags="repository"
+
+parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "${repository_args[@]}")" || exit 1
 parsed_flags="$("$ODEV_PATH/src/cmd_prompt.sh" --required "$mandatory_flags" --params "${flags[@]}" -- "$parsed_flags")" || exit 1
 
 declare -A V

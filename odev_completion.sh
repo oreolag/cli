@@ -300,14 +300,6 @@ PYCONFIG
     return 0
   fi
 
-  # Repository names for Git operations.
-  if [[ $cword -ge 3 && "${words[1]}" == "gh" ]]; then
-    if [[ "$prev" == "--repository" || "$prev" == "-r" ]]; then
-      COMPREPLY=( $(compgen -W "playbooks workflows" -- "$cur") )
-      return 0
-    fi
-  fi
-
   # Generated inventory groups and hosts for playbooks, MTU and workflow programming.
   if [[ $cword -ge 3 && "$prev" == "--hosts" &&
         ( ( "${words[1]}" == "run" && "${words[2]}" == "playbook" ) ||
@@ -460,6 +452,14 @@ PYCONFIG
     done
 
     # If help was used, do not offer any other flags (and don't re-offer help)
+    # Repository selectors are mutually exclusive.
+    if [[ "$cmd" == gh && ( -n "${used[--playbooks]:-}" || -n "${used[--workflows]:-}" ) ]]; then
+      used[--playbooks]=1
+      used[-p]=1
+      used[--workflows]=1
+      used[-w]=1
+    fi
+
     if [[ "$help_used" = true ]]; then
       COMPREPLY=()
       return 0

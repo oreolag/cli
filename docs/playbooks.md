@@ -99,7 +99,7 @@ Press Tab to complete flags and existing playbook names:
 ```text
 odev run playbook --<TAB>
 odev run playbook --name <TAB>
-odev gh diff --repository <TAB>
+odev gh diff --<TAB>
 ```
 
 Playbook-name completion reads your checkout and excludes companion `_vars.yml`
@@ -107,7 +107,7 @@ files. `odev create playbook --name` takes a new name rather than an existing on
 
 ## Share
 
-Select `--repository workflows` or `--repository playbooks`. The repository is
+Select `--workflows` or `--playbooks`. The repository is
 required for every `odev gh` action. Missing required values use the usual dialog. `status` fetches `origin` and shows standard `git status` output.
 `diff` shows standard `git diff` output for the whole
 repository (unstaged tracked changes). `pull` updates the whole repository.
@@ -117,10 +117,10 @@ to the configured community repository's `main` branch, using the commits to fil
 the title and description. None of these commands takes a name.
 
 ```bash
-odev gh status --repository playbooks
-odev gh diff --repository playbooks
-odev gh push --repository playbooks
-odev gh pr --repository playbooks
+odev gh status --playbooks
+odev gh diff --playbooks
+odev gh push --playbooks
+odev gh pr --playbooks
 ```
 
 Review your changes, commit/push the playbook and its companion variables file to
@@ -129,7 +129,7 @@ your fork, and optionally open a pull request to `oreolag/playbooks`.
 To bring fork and community updates into your checkout:
 
 ```bash
-odev gh pull --repository playbooks
+odev gh pull --playbooks
 ```
 
 ## Delete

@@ -241,33 +241,38 @@ GH_FLAGS=(
 # status
 GH_STATUS_DESCRIPTION="Fetches origin and shows Git status for the selected repository"
 GH_STATUS_FLAGS=(
-  "repository,r,Community repo name (playbooks or workflows),playbooks|workflows,-"
+  "playbooks,p,Select the playbooks repository,-,-"
+  "workflows,w,Select the workflows repository,-,-"
 )
-GH_STATUS_FLAGS_MANDATORY="repository"
+GH_STATUS_FLAGS_MANDATORY=""
 # push
 GH_PUSH_DESCRIPTION="Pushes the selected repository's current branch to your GitHub fork"
 GH_PUSH_FLAGS=(
-  "repository,r,Community repo name (playbooks or workflows),playbooks|workflows,-"
+  "playbooks,p,Select the playbooks repository,-,-"
+  "workflows,w,Select the workflows repository,-,-"
 )
-GH_PUSH_FLAGS_MANDATORY="repository"
+GH_PUSH_FLAGS_MANDATORY=""
 # pull
 GH_PULL_DESCRIPTION="Fetches and merges community main and fork branches locally"
 GH_PULL_FLAGS=(
-  "repository,r,Community repo name (playbooks or workflows),playbooks|workflows,-"
+  "playbooks,p,Select the playbooks repository,-,-"
+  "workflows,w,Select the workflows repository,-,-"
 )
-GH_PULL_FLAGS_MANDATORY="repository"
+GH_PULL_FLAGS_MANDATORY=""
 # pr
 GH_PR_DESCRIPTION="Proposes the selected repository's current branch to the community repository"
 GH_PR_FLAGS=(
-  "repository,r,Community repo name (playbooks or workflows),playbooks|workflows,-"
+  "playbooks,p,Select the playbooks repository,-,-"
+  "workflows,w,Select the workflows repository,-,-"
 )
-GH_PR_FLAGS_MANDATORY="repository"
+GH_PR_FLAGS_MANDATORY=""
 # diff
 GH_DIFF_DESCRIPTION="Shows uncommitted changes in the selected repository"
 GH_DIFF_FLAGS=(
-  "repository,r,Community repo name (playbooks or workflows),playbooks|workflows,-"
+  "playbooks,p,Select the playbooks repository,-,-"
+  "workflows,w,Select the workflows repository,-,-"
 )
-GH_DIFF_FLAGS_MANDATORY="repository"
+GH_DIFF_FLAGS_MANDATORY=""
 
 # workflows
 workflows=()

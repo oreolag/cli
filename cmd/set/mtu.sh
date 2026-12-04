@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUBCOMMAND="$(basename "${BASH_SOURCE[0]}" .sh)"
 
 # derive from SCRIPT_DIR
-CLI_NAME="$(basename "$(dirname "$SCRIPT_DIR")")"
+CLI_NAME="odev"
 COMMAND="$(basename "$SCRIPT_DIR")"
 ODEV_PATH="${ODEV_PATH:-"$(dirname "$SCRIPT_DIR")"}"
 

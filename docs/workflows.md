@@ -110,7 +110,7 @@ repository named `my_workflow-my_project`. This is separate from the workflow fo
 
 ## Share
 
-Select `--repository workflows` or `--repository playbooks`. The repository is
+Select `--workflows` or `--playbooks`. The repository is
 required for every `odev gh` action. Missing required values use the usual dialog. `status` fetches `origin` and shows standard `git status` output.
 `diff` shows standard `git diff` output for the whole
 repository (unstaged tracked changes). `pull` updates the whole repository.
@@ -120,10 +120,10 @@ to the configured community repository's `main` branch, using the commits to fil
 the title and description. None of these commands takes a name.
 
 ```bash
-odev gh status --repository workflows
-odev gh diff --repository workflows
-odev gh push --repository workflows
-odev gh pr --repository workflows
+odev gh status --workflows
+odev gh diff --workflows
+odev gh push --workflows
+odev gh pr --workflows
 ```
 
 Review your changes, commit/push them to your fork, and optionally open a pull
@@ -132,5 +132,5 @@ request to `oreolag/workflows`.
 To bring upstream updates into your workflow checkout:
 
 ```bash
-odev gh pull --repository workflows
+odev gh pull --workflows
 ```

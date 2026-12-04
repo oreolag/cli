@@ -101,6 +101,11 @@ elif [[ "$COMMAND" == get && ( "$SUBCOMMAND" == ip || "$SUBCOMMAND" == mac ) ]];
   echo "  $CLI_NAME $COMMAND $SUBCOMMAND --endata <index> [flags]"
   echo ""
   echo "${bold}FLAGS:${normal}"
+elif [[ "$COMMAND" == gh && "$SUBCOMMAND" != "-" ]]; then
+  echo "  $CLI_NAME $COMMAND $SUBCOMMAND --playbooks"
+  echo "  $CLI_NAME $COMMAND $SUBCOMMAND --workflows"
+  echo ""
+  echo "${bold}FLAGS:${normal}"
 elif [ "$COMMAND" = "create" ] && [ "$SUBCOMMAND" = "workflow" ]; then
   #echo "  $CLI_NAME $COMMAND $SUBCOMMAND [--fork] [flags]"
   echo "  $CLI_NAME $COMMAND $SUBCOMMAND [flags]"
