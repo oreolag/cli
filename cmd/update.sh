@@ -71,10 +71,11 @@ fi
 
 # confirm before updating
 if [[ "$flag" == "--main" || "$flag" == "-m" ]]; then
-  printf "Update odev to main? [y/N]: "
+  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_update_main)" || exit 1
 else
-  printf "Update odev? [y/N]: "
+  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_update)" || exit 1
 fi
+printf '%s' "$confirmation"
 IFS= read -r answer || exit 0
 case "$answer" in
   [yY]|[yY][eE][sS]) ;;
