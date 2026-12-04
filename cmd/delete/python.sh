@@ -1,0 +1,1 @@
+../../submodules/workflows/python/delete.sh
