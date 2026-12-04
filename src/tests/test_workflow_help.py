@@ -38,7 +38,7 @@ class WorkflowHelpTests(unittest.TestCase):
                 ).stdout
 
             for command in COMMANDS:
-                self.assertIn('Created by personal_creator', help_output(command))
+                self.assertNotIn('Created by', help_output(command))
                 self.assertNotIn('Created by', help_output(command, 'missing'))
 
             community.mkdir(parents=True)

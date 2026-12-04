@@ -199,13 +199,13 @@ echo "${bold}INHERITED FLAGS:${normal}"
 printf "  -%-1s, --%-*s %s\n" "h" "$flag_width" "help" "Show this help"
 
 
-# Resolve the same command as the CLI so personal and community workflows
-# display the credit stored beside their actual scripts.
+# Display creator credit only for the official workflow selected by the CLI.
 case "$COMMAND" in
   create|build|program|run|delete|validate)
     help_odev_path="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
     if workflow_script="$(bash "$help_odev_path/src/workflow_command_path.sh" "$help_odev_path" "$COMMAND" "$SUBCOMMAND" 2>/dev/null)" &&
-       workflow_target="$(readlink -f "$workflow_script" 2>/dev/null)"; then
+       workflow_target="$(readlink -f "$workflow_script" 2>/dev/null)" &&
+       [[ "$workflow_target" == "$help_odev_path/submodules/workflows/$SUBCOMMAND/"* ]]; then
       author_file="$(dirname "$workflow_target")/GITHUB_USERNAME"
       if [[ -f "$author_file" ]]; then
         author="$(head -n 1 "$author_file")"
