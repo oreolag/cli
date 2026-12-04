@@ -71,9 +71,9 @@ fi
 
 # confirm before updating
 if [[ "$flag" == "--main" || "$flag" == "-m" ]]; then
-  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_update_main)" || exit 1
+  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_update_main odev)" || exit 1
 else
-  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_update)" || exit 1
+  confirmation="$(python3 "$ODEV_PATH/src/odev_messages.py" --success confirm_update odev)" || exit 1
 fi
 printf '%s' "$confirmation"
 IFS= read -r answer || exit 0
