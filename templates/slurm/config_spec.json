@@ -1,0 +1,53 @@
+{
+  "slurm": {
+    "nodes": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 2
+    },
+    "cpus_per_task": {
+      "type": "integer",
+      "default": 2,
+      "min": 1,
+      "max": 64
+    },
+    "time_minutes": {
+      "type": "integer",
+      "default": 5,
+      "min": 1,
+      "max": 240
+    },
+    "memory_mb": {
+      "type": "integer",
+      "default": 1024,
+      "min": 128,
+      "max": 65536
+    }
+  },
+  "program": {
+    "matrix_size": {
+      "type": "integer",
+      "default": 3,
+      "min": 1,
+      "max": 4096
+    },
+    "precision": {
+      "type": "string",
+      "default": "float64",
+      "choices": ["float32", "float64"]
+    },
+    "a_value": {
+      "type": "number",
+      "default": 1.0,
+      "min": -100,
+      "max": 100
+    },
+    "b_value": {
+      "type": "number",
+      "default": 2.0,
+      "min": -100,
+      "max": 100
+    }
+  }
+}
