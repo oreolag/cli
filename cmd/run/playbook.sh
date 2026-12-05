@@ -46,6 +46,9 @@ print_both="0"
   "$print_range" "$print_default" "$print_both" \
   "${flags[@]}" -- "$@" && exit 0 || true
 
+# check on existing folder
+"$ODEV_PATH/src/odev_path_check.sh" "$PLAYBOOKS_USER_PATH" read || exit 1
+
 # parse flags
 parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
 

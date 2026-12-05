@@ -32,14 +32,6 @@ WORKFLOWS_USER_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" workflows)" || exit
 # check on tools
 # ...
 
-# set projects folder
-if [[ ! -d "$PROJECTS_PATH" ]]; then
-  mkdir -p "$PROJECTS_PATH"
-  cp "$ODEV_PATH/src/github_push.sh" "$PROJECTS_PATH"
-  cp "$ODEV_PATH/src/git_diff.sh" "$PROJECTS_PATH"
-  chmod +x "$PROJECTS_PATH/github_push.sh" "$PROJECTS_PATH/git_diff.sh"
-fi
-
 # set KEY
 KEY="$(printf '%s_%s' "$COMMAND" "$SUBCOMMAND" | tr '[:lower:]' '[:upper:]')"
 
@@ -61,8 +53,19 @@ print_both="0"
   "$print_range" "$print_default" "$print_both" \
   "${flags[@]}" -- "$@" && exit 0 || true
 
+# check on existing folder
+"$ODEV_PATH/src/odev_path_check.sh" "$PROJECTS_PATH" write || exit 1
+
 # parse flags
 parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
+
+# set projects folder
+if [[ ! -d "$PROJECTS_PATH" ]]; then
+  mkdir -p "$PROJECTS_PATH" || exit 1
+  cp "$ODEV_PATH/src/github_push.sh" "$PROJECTS_PATH" || exit 1
+  cp "$ODEV_PATH/src/git_diff.sh" "$PROJECTS_PATH" || exit 1
+  chmod +x "$PROJECTS_PATH/github_push.sh" "$PROJECTS_PATH/git_diff.sh" || exit 1
+fi
 
 # run interactive prompt
 parsed_flags="$("$ODEV_PATH/src/cmd_prompt.sh" --required "$mandatory_flags" --params "${flags[@]}" -- "$parsed_flags")" || exit 1

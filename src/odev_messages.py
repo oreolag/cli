@@ -33,6 +33,7 @@ MESSAGES = {
     "invalid_interface": "Invalid interface: {0}",
     "unknown_option": "Unknown option: {0}",
     "invalid_git_repository": "Invalid Git repository: {0}",
+    "directory_not_found": "Directory not found: {0}",
     "file_not_found": "File not found: {0}",
     "permission_denied": "Permission denied: {0}",
     "missing_tool": "Missing tool: {0}",

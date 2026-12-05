@@ -60,6 +60,9 @@ print_both="0"
   "$print_range" "$print_default" "$print_both" \
   "${flags[@]}" -- "$@" && exit 0 || true
 
+# check on existing folder
+"$ODEV_PATH/src/odev_path_check.sh" "$PROJECTS_PATH" write || exit 1
+
 # parse flags
 parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
 
@@ -103,10 +106,10 @@ name="${name// /_}"
 
 # set projects folder
 if [[ ! -d "$PROJECTS_PATH" ]]; then
-  mkdir -p "$PROJECTS_PATH"
-  cp "$ODEV_PATH/src/github_push.sh" "$PROJECTS_PATH"
-  cp "$ODEV_PATH/src/git_diff.sh" "$PROJECTS_PATH"
-  chmod +x "$PROJECTS_PATH/github_push.sh" "$PROJECTS_PATH/git_diff.sh"
+  mkdir -p "$PROJECTS_PATH" || exit 1
+  cp "$ODEV_PATH/src/github_push.sh" "$PROJECTS_PATH" || exit 1
+  cp "$ODEV_PATH/src/git_diff.sh" "$PROJECTS_PATH" || exit 1
+  chmod +x "$PROJECTS_PATH/github_push.sh" "$PROJECTS_PATH/git_diff.sh" || exit 1
 fi
 
 # check if exists
@@ -116,7 +119,7 @@ if [[ -d "$PROJECTS_PATH/$SUBCOMMAND/$name" ]]; then
 fi
 
 # create folder
-mkdir -p "$PROJECTS_PATH/$SUBCOMMAND/$name"
+mkdir -p "$PROJECTS_PATH/$SUBCOMMAND/$name" || exit 1
 
 # add WORKFLOW
 [[ -f "$PROJECTS_PATH/$SUBCOMMAND/$name/WORKFLOW_NAME" ]] || echo "$SUBCOMMAND" > "$PROJECTS_PATH/$SUBCOMMAND/$name/WORKFLOW_NAME"

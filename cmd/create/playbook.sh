@@ -65,6 +65,9 @@ if [[ "$logged_in" == "0" ]]; then
   exit 1
 fi
 
+# check on existing folder
+"$ODEV_PATH/src/odev_path_check.sh" "$PLAYBOOKS_USER_PATH" write || exit 1
+
 # parse flags
 parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
 
