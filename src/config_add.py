@@ -35,6 +35,22 @@ def validate(name, value, definition):
     return value
 
 
+def parameter_definitions(definitions):
+    """Read flat parameters or one level of named parameter sections."""
+    fields = []
+    for name, definition in definitions.items():
+        if not isinstance(definition, dict) or not definition:
+            raise ValueError(f"Invalid definition for {name}")
+        if "type" in definition:
+            fields.append((None, name, definition))
+        else:
+            for field, specification in definition.items():
+                if not isinstance(specification, dict) or "type" not in specification:
+                    raise ValueError(f"Invalid definition for {name}.{field}")
+                fields.append((name, field, specification))
+    return fields
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("definitions", type=Path, help="Parameter definitions, e.g. config_spec.json")
@@ -53,17 +69,18 @@ def main():
         if not isinstance(definitions, dict) or not definitions:
             raise ValueError("Parameter definitions must be a nonempty JSON object")
         converters = {"integer": int, "number": float, "string": str}
-        for name, definition in definitions.items():
-            if not isinstance(definition, dict):
-                raise ValueError(f"Invalid definition for {name}")
-            validate(name, definition["default"], definition)
+        fields = parameter_definitions(definitions)
+        for section, name, definition in fields:
+            label = f"{section}.{name}" if section is not None else name
+            validate(label, definition["default"], definition)
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
         parser.error(f"Cannot read parameter definitions: {error}")
 
     config = {}
     try:
-        for name, definition in definitions.items():
-            prompt = name
+        for section, name, definition in fields:
+            label = f"{section}.{name}" if section is not None else name
+            prompt = label
             if "choices" in definition:
                 prompt += " (" + "|".join(str(value) for value in definition["choices"]) + ")"
             elif "min" in definition and "max" in definition:
@@ -80,7 +97,11 @@ def main():
                 try:
                     value = (converters[definition["type"]](answer) if answer
                              else definition["default"])
-                    config[name] = validate(name, value, definition)
+                    value = validate(label, value, definition)
+                    if section is None:
+                        config[name] = value
+                    else:
+                        config.setdefault(section, {})[name] = value
                     break
                 except (ValueError, TypeError, OverflowError):
                     # Repeat exactly the same prompt, without an error message.
