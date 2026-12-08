@@ -1,4 +1,6 @@
 ansible
 gh
 python3
+sbatch
+srun
 tailscale

@@ -29,9 +29,6 @@ WORKFLOWS_USER_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" workflows)" || exit
 # check on users
 # ...
 
-# check on tools
-# ...
-
 # set projects folder
 #if [[ ! -d "$PROJECTS_PATH" ]]; then
 #  mkdir -p "$PROJECTS_PATH"
@@ -59,6 +56,18 @@ print_both="0"
   "$CLI_NAME" "$COMMAND" "$SUBCOMMAND" "$command_description" \
   "$print_range" "$print_default" "$print_both" \
   "${flags[@]}" -- "$@" && exit 0 || true
+
+# check on Slurm tools and the local machine's controller assignment
+for tool in sbatch srun; do
+  installed="$("$ODEV_PATH/src/required_tools_print.sh" "$ODEV_PATH" "$tool")" || exit 1
+  if [[ "$installed" != "1" ]]; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error missing_tool -- "$tool"
+    exit 1
+  fi
+done
+python3 "$ODEV_PATH/src/slurm_config_check.py" \
+  --db "${CMDB_DB_FILE:-$CMDB_PATH/$hostname.yml}" \
+  --controllers "$CMDB_PATH/slurm.yml" >/dev/null || exit 1
 
 # check on existing folder
 "$ODEV_PATH/src/odev_path_check.sh" "$PROJECTS_PATH" write || exit 1
