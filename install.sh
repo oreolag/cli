@@ -65,6 +65,9 @@ apt-get install -y \
     net-tools \
     ethtool \
     pciutils \
+    slurmd \
+    slurm-client \
+    munge \
     sudo
 
 echo ""

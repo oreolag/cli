@@ -1,0 +1,9 @@
+# Slurm controllers used by machines assigned to the cluster.
+# An empty list means no Slurm controller is configured.
+# Assign a stable service IP before configuring Slurm.
+# This catalogue describes the service; it does not install controller packages.
+# Example entry:
+# controllers:
+#   - name: odev-slurm-01
+#     ip: 10.42.30.208
+controllers: []
