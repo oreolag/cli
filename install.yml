@@ -548,6 +548,15 @@
             owner: root
             group: root
             mode: "0644"
+        - name: Create Slurm catalogue from the template if missing
+          ansible.builtin.copy:
+            src: "{{ cli_remote_path }}/odev/templates/cmdb/slurm.yml"
+            dest: "{{ cli_remote_path }}/slurm.yml"
+            remote_src: true
+            force: false
+            owner: root
+            group: root
+            mode: "0644"
         - name: Determine the target server short hostname
           ansible.builtin.set_fact:
             short_hostname: "{{ ansible_facts['hostname'].split('.')[0] }}"
