@@ -211,3 +211,10 @@ devices:
 #       state: present
 storage:
   mounts: []
+
+# Slurm assignment; controller is defined in slurm.yml.
+# Uncomment and set the controller name for machines that should use Slurm.
+# slurm:
+#   controller: odev-slurm-01
+slurm:
+  controller: ""
