@@ -2,8 +2,20 @@
 # An empty list means no Slurm controller is configured.
 # Assign a stable service IP before configuring Slurm.
 # This catalogue describes the service; it does not install controller packages.
-# Example entry:
+# Each controller entry defines an independent Slurm cluster and its workers.
+# Use short hostnames; each worker should belong to only one cluster.
+# Example entries:
 # controllers:
 #   - name: odev-slurm-01
 #     ip: 10.42.30.208
+#     cluster_name: oreol-01
+#     workers:
+#       - odev-development-01
+#       - odev-development-02
+#   - name: odev-slurm-02
+#     ip: 10.42.30.209
+#     cluster_name: oreol-02
+#     workers:
+#       - odev-development-03
+#       - odev-development-04
 controllers: []

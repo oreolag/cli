@@ -1,7 +1,7 @@
 # Booking servers and the machines they manage.
 # An empty list means no machines require bookings.
 # Use short hostnames, and assign each managed machine to only one server.
-# Example entry:
+# Example entries:
 # servers:
 #   - name: odev-booking-01
 #     id: "01" # Permanent; never reuse for another booking database.
@@ -12,6 +12,17 @@
 #     managed_servers:
 #       - incus-01
 #       - incus-02
+#     maximum_duration_hours: 5
+#     terminate_jobs: true
+#   - name: odev-booking-02
+#     id: "02" # Permanent; distinct from every other booking server ID.
+#     timezone: Europe/Madrid
+#     access:
+#       host: booking-02.internal.example.com # IP, DNS or tailnet address serving OpenSSH.
+#       port: 22
+#     managed_servers:
+#       - incus-03
+#       - incus-04
 #     maximum_duration_hours: 5
 #     terminate_jobs: true
 servers: []
