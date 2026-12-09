@@ -132,11 +132,13 @@ GET_TOOLS_FLAGS=(
 )
 GET_TOOLS_FLAGS_MANDATORY=""
 
-# tailscale
-GET_TAILSCALE_DESCRIPTION="Show Tailscale network information"
-GET_TAILSCALE_FLAGS=(
+# status
+GET_STATUS_DESCRIPTION="Show service connection and authentication status"
+GET_STATUS_FLAGS=(
+  "gh,g,Show GitHub authentication status,-,-"
+  "tailscale,t,Show Tailscale connection status,-,-"
 )
-GET_TAILSCALE_FLAGS_MANDATORY=""
+GET_STATUS_FLAGS_MANDATORY=""
 
 # reserved
 GET_RESERVED_DESCRIPTION="Show the servers you can use now"
