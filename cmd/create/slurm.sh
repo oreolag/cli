@@ -67,6 +67,7 @@ for tool in sbatch srun; do
 done
 python3 "$ODEV_PATH/src/slurm_config_check.py" \
   --db "${CMDB_DB_FILE:-$CMDB_PATH/$hostname.yml}" \
+  --hostname "$hostname" \
   --controllers "$CMDB_PATH/slurm.yml" >/dev/null || exit 1
 
 # check on existing folder

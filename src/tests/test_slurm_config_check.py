@@ -25,21 +25,68 @@ class SlurmConfigTests(unittest.TestCase):
         self.server = self.root / 'worker.yml'
         self.catalogue = self.root / 'slurm.yml'
         self.write(self.server, {'slurm': {'controller': 'controller-01'}})
-        self.write(self.catalogue, {'controllers': [{'name': 'controller-01', 'ip': '10.42.30.208'}]})
+        self.write(self.catalogue, {'controllers': [self.controller_entry()]})
+
+    def controller_entry(self, **changes):
+        entry = {'name': 'controller-01', 'ip': '10.42.30.208',
+                 'cluster_name': 'oreol-01', 'workers': ['worker']}
+        entry.update(changes)
+        return entry
 
     def write(self, path, data):
         path.write_text(yaml.safe_dump(data))
 
     def assert_rejected(self, key):
         with self.assertRaises(SlurmConfigError) as caught:
-            validate_assignment(self.server, self.catalogue)
+            validate_assignment(self.server, self.catalogue, hostname='worker')
         self.assertEqual(caught.exception.key, key)
 
     def test_valid_ipv4_and_ipv6(self):
         for address in ('10.42.30.208', '2001:db8::1'):
-            self.write(self.catalogue, {'controllers': [{'name': 'controller-01', 'ip': address}]})
-            self.assertEqual(validate_assignment(self.server, self.catalogue),
+            self.write(self.catalogue, {'controllers': [self.controller_entry(ip=address)]})
+            self.assertEqual(validate_assignment(self.server, self.catalogue, hostname='worker'),
                              {'controller': 'controller-01', 'ip': address})
+
+    def test_independent_clusters_and_hostname_resolution(self):
+        other = self.controller_entry(name='controller-02', ip='10.42.30.209',
+                                      cluster_name='oreol-02', workers=['other'])
+        self.write(self.catalogue, {'controllers': [self.controller_entry(), other]})
+        with patch('slurm_config_check.socket.gethostname', return_value='worker.example.org'):
+            self.assertEqual(validate_assignment(self.server, self.catalogue)['controller'], 'controller-01')
+        with self.assertRaises(SlurmConfigError):
+            validate_assignment(self.server, self.catalogue, hostname='other')
+        self.write(self.server, {'slurm': {'controller': 'controller-02'}})
+        self.assertEqual(validate_assignment(self.server, self.catalogue, hostname='other')['ip'], '10.42.30.209')
+
+    def test_missing_invalid_and_duplicate_cluster_names(self):
+        for name in (None, '', ' ', [], True, 'cluster with spaces'):
+            self.write(self.catalogue, {'controllers': [self.controller_entry(cluster_name=name)]})
+            self.assert_rejected('invalid_cmdb')
+        entry = self.controller_entry()
+        del entry['cluster_name']
+        self.write(self.catalogue, {'controllers': [entry]})
+        self.assert_rejected('invalid_cmdb')
+        self.write(self.catalogue, {'controllers': [self.controller_entry(),
+            self.controller_entry(name='controller-02', workers=['other'])]})
+        self.assert_rejected('invalid_cmdb')
+
+    def test_invalid_worker_lists_and_unlisted_worker(self):
+        for workers in (None, 'worker', {}, [None], [1], [''], [' worker'],
+                        ['worker.example.org'], [], ['other']):
+            with self.subTest(workers=workers):
+                self.write(self.catalogue, {'controllers': [self.controller_entry(workers=workers)]})
+                self.assert_rejected('invalid_cmdb')
+        entry = self.controller_entry()
+        del entry['workers']
+        self.write(self.catalogue, {'controllers': [entry]})
+        self.assert_rejected('invalid_cmdb')
+
+    def test_duplicate_workers_within_and_across_clusters(self):
+        self.write(self.catalogue, {'controllers': [self.controller_entry(workers=['worker', 'worker'])]})
+        self.assert_rejected('invalid_cmdb')
+        self.write(self.catalogue, {'controllers': [self.controller_entry(),
+            self.controller_entry(name='controller-02', cluster_name='oreol-02')]})
+        self.assert_rejected('invalid_cmdb')
 
     def test_missing_and_empty_assignments(self):
         for value in ({}, {'slurm': {}}, {'slurm': {'controller': None}},
@@ -73,8 +120,8 @@ class SlurmConfigTests(unittest.TestCase):
             path.write_text(original)
 
     def test_unknown_and_duplicate_controllers(self):
-        for entries in ([], [{'name': 'different', 'ip': '10.0.0.1'}],
-                        [{'name': 'controller-01', 'ip': '10.0.0.1'}] * 2):
+        for entries in ([], [self.controller_entry(name='different')],
+                        [self.controller_entry()] * 2):
             self.write(self.catalogue, {'controllers': entries})
             self.assert_rejected('invalid_cmdb')
 
@@ -86,7 +133,7 @@ class SlurmConfigTests(unittest.TestCase):
 
     def test_invalid_controller_addresses(self):
         for address in (None, '', 'bad-address', '256.0.0.1', 'controller.example.org', 1234, []):
-            self.write(self.catalogue, {'controllers': [{'name': 'controller-01', 'ip': address}]})
+            self.write(self.catalogue, {'controllers': [self.controller_entry(ip=address)]})
             self.assert_rejected('invalid_cmdb')
 
     def test_permission_error_uses_centralized_message(self):
@@ -94,7 +141,7 @@ class SlurmConfigTests(unittest.TestCase):
             self.assert_rejected('permission_denied')
 
     def test_cli_success_and_failure_output(self):
-        args = ['--db', str(self.server), '--controllers', str(self.catalogue)]
+        args = ['--db', str(self.server), '--controllers', str(self.catalogue), '--hostname', 'worker']
         output, errors = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             self.assertEqual(main(args), 0)
@@ -143,7 +190,7 @@ class SlurmConfigTests(unittest.TestCase):
         startup = self.root / 'bash-env'
         startup.write_text('if ! type mapfile >/dev/null 2>&1; then mapfile() { eval "$2=()"; }; fi\n')
         environment = dict(os.environ, ODEV_PATH=str(install), CMDB_DB_FILE=str(self.server),
-            TEST_CMDB=str(self.root), TEST_PROJECTS=str(self.root / 'projects'),
+            HOSTNAME='worker', TEST_CMDB=str(self.root), TEST_PROJECTS=str(self.root / 'projects'),
             PATH=str(binaries) + os.pathsep + os.environ['PATH'], TERM='xterm',
             BASH_ENV=str(startup), PYTHONDONTWRITEBYTECODE='1')
         return command, binaries, environment
@@ -166,6 +213,15 @@ class SlurmConfigTests(unittest.TestCase):
         result = subprocess.run(['bash', str(command)], env=environment, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn('Missing value: slurm.controller', result.stderr)
+        self.assertFalse((self.root / 'projects').exists())
+
+    def test_create_command_rejects_unlisted_worker_before_project_creation(self):
+        command, _, environment = self.command_fixture()
+        self.write(self.catalogue, {'controllers': [self.controller_entry(workers=['other'])]})
+        result = subprocess.run(['bash', str(command)], env=environment, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("worker 'worker' is not listed", result.stderr)
+        self.assertNotIn('REACHED_PROJECT_PATH_CHECK', result.stdout)
         self.assertFalse((self.root / 'projects').exists())
 
     def test_create_command_valid_configuration_reaches_next_check(self):
