@@ -135,7 +135,9 @@ GET_TOOLS_FLAGS_MANDATORY=""
 # status
 GET_STATUS_DESCRIPTION="Show service connection and authentication status"
 GET_STATUS_FLAGS=(
+  "ansible,a,Show Ansible version and configuration,-,-"
   "gh,g,Show GitHub authentication status,-,-"
+  "slurm,s,Show Slurm controller node and job status,-,-"
   "tailscale,t,Show Tailscale connection status,-,-"
 )
 GET_STATUS_FLAGS_MANDATORY=""

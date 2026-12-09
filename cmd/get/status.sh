@@ -34,65 +34,85 @@ print_both="0"
   "${flags[@]}" -- "$@" && exit 0 || true
 
 # parse and assign flags
-gh_status="0"
-tailscale_status="0"
+service=""
 for flag in "$@"; do
   case "$flag" in
-    --gh|-g) gh_status="1" ;;
-    --tailscale|-t) tailscale_status="1" ;;
+    --ansible|-a) selected="ansible" ;;
+    --gh|-g) selected="gh" ;;
+    --slurm|-s) selected="slurm" ;;
+    --tailscale|-t) selected="tailscale" ;;
     *)
       python3 "$ODEV_PATH/src/odev_messages.py" --error unknown_flag -- "$flag"
       exit 1
       ;;
   esac
-done
 
-# check on flags
-if [[ "$gh_status" == "1" && "$tailscale_status" == "1" ]]; then
-  python3 "$ODEV_PATH/src/odev_messages.py" --error conflicting_flags -- --gh --tailscale
-  exit 1
-fi
-if [[ "$gh_status" == "0" && "$tailscale_status" == "0" ]]; then
-  python3 "$ODEV_PATH/src/odev_messages.py" --error missing_required_flag -- "--gh or --tailscale"
+  # check on flags
+  if [[ -n "$service" && "$service" != "$selected" ]]; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error conflicting_flags -- "--$service" "--$selected"
+    exit 1
+  fi
+  service="$selected"
+done
+if [[ -z "$service" ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error missing_required_flag -- "--ansible or --gh or --slurm or --tailscale"
   exit 1
 fi
 
 # check on tools
-if [[ "$gh_status" == "1" ]]; then
-  tool="gh"
+if [[ "$service" == "slurm" ]]; then
+  tools=(scontrol sinfo squeue)
 else
-  tool="tailscale"
+  tools=("$service")
 fi
-if ! command -v "$tool" >/dev/null 2>&1; then
-  python3 "$ODEV_PATH/src/odev_messages.py" --error missing_tool -- "$tool"
-  exit 1
+for tool in "${tools[@]}"; do
+  installed="$("$ODEV_PATH/src/required_tools_print.sh" "$ODEV_PATH" "$tool")" || exit 1
+  if [[ "$installed" == "0" ]]; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error missing_tool -- "$tool"
+    exit 1
+  fi
+done
+
+# print Ansible version and configuration
+if [[ "$service" == "ansible" ]]; then
+  ansible --version
+  exit $?
 fi
 
 # print GitHub authentication status
-if [[ "$gh_status" == "1" ]]; then
+if [[ "$service" == "gh" ]]; then
   gh auth status
   exit $?
 fi
 
-# print Tailscale connection status
-tailscale status || exit $?
+# print Slurm controller, node and job status
+if [[ "$service" == "slurm" ]]; then
+  scontrol ping || exit $?
+  sinfo -N -l || exit $?
+  squeue
+  exit $?
+fi
 
-# print tailscale information
-tailnet_info="$(tailscale status --json 2>/dev/null | python3 -c '
+# get Tailscale connection status
+tailnet_json="$(tailscale status --json)" || exit $?
+tailnet_info="$(python3 -c '
 import json
 import sys
 
-try:
-    status = json.load(sys.stdin)
-    address = next(ip for ip in status.get("TailscaleIPs", []) if ":" not in ip)
-    name = (status.get("CurrentTailnet") or {}).get("MagicDNSSuffix", "")
-    if status.get("BackendState") == "Running" and name:
-        print(address, name.rstrip("."))
-except (ValueError, AttributeError, StopIteration):
-    pass
-' 2>/dev/null)" || tailnet_info=""
-if [[ -n "$tailnet_info" ]]; then
-    read -r tailnet_ip tailnet_name <<< "$tailnet_info"
+status = json.load(sys.stdin)
+state = status.get("BackendState", "Unknown")
+print(state)
+address = next((ip for ip in status.get("TailscaleIPs", []) if ":" not in ip), "")
+name = (status.get("CurrentTailnet") or {}).get("MagicDNSSuffix", "")
+if state == "Running" and address and name:
+    print(address, name.rstrip("."))
+' <<< "$tailnet_json")" || exit 1
+
+# print tailscale information
+IFS= read -r tailnet_status <<< "$tailnet_info"
+echo "Tailnet status     : ${bold}$tailnet_status${normal}"
+if [[ "$tailnet_info" == *$'\n'* ]]; then
+    read -r tailnet_ip tailnet_name <<< "${tailnet_info#*$'\n'}"
     tailnet_interface="$(ip -4 -o addr show | awk -v address="$tailnet_ip" '
         { split($4, ip, "/"); if (ip[1] == address) { sub(/@.*/, "", $2); print $2 } }
     ')"
