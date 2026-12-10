@@ -118,5 +118,34 @@ The examples use the installed helper at `/opt/odev/src/config_add.py`. When
 working directly in this repository, use `../../src/config_add.py` instead.
 The helper is shared; it is not copied into each application template.
 
-The Slurm job template is kept separately in `../slurm`. See its README for
-submitting this application on an already configured Slurm cluster.
+Python projects default to local execution:
+
+```bash
+odev create python --name example --push 0
+```
+
+To include the optional Slurm batch launcher:
+
+```bash
+odev create python --name example --push 0 --backend slurm
+odev create config --workflow python --project example
+odev build python --name example
+```
+
+Project creation copies `matrix.sbatch` into the project root only for
+`--backend slurm`. Application configuration and environment preparation are
+unchanged; no Slurm resource questions are added to configuration generation.
+The script contains editable resource defaults for the initial `debug` partition.
+
+From the prepared project directory, submit on a configured Slurm cluster:
+
+```bash
+sbatch matrix.sbatch
+# Or select another configuration:
+sbatch matrix.sbatch config_002.json
+```
+
+The project, configuration and `.venv` must be accessible at the same path on
+the selected worker. The backend flag adds launcher files; it does not install
+Slurm or change the existing local `odev run python` command. CLI submission
+flags will be added in a separate step.
