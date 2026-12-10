@@ -132,10 +132,21 @@ odev create config --workflow python --project example
 odev build python --name example
 ```
 
-Project creation copies `matrix.sbatch` into the project root only for
-`--backend slurm`. Application configuration and environment preparation are
-unchanged; no Slurm resource questions are added to configuration generation.
-The script contains editable resource defaults for the initial `debug` partition.
+Every new project has a `BACKEND` file containing `local` or `slurm`.
+For `--backend slurm`, project creation copies `matrix.sbatch` and prepends
+`config_spec_slurm.json` definitions to the project's `config_spec.json`.
+The separate Slurm specification is not copied into the project. Local projects
+keep only the Python questions and do not receive a batch launcher.
+
+`odev create config` asks `slurm.partition`, `slurm.nodes`, `slurm.ntasks`,
+`slurm.cpus_per_task` and `slurm.time` before the matrix questions. Answers are
+stored in a nested `slurm` object alongside the application values. Edit the
+project's merged specification to change question defaults, or a generated
+configuration to change one experiment. Python environment preparation is
+unchanged; `matrix.py` accepts the Slurm section but only uses matrix settings.
+
+The batch launcher still uses its resource directives. Translating the generated
+Slurm settings into execution options is a separate implementation step.
 
 From the prepared project directory, submit on a configured Slurm cluster:
 

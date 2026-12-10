@@ -1,0 +1,27 @@
+{
+  "slurm": {
+    "partition": {
+      "type": "string",
+      "default": "debug"
+    },
+    "nodes": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "ntasks": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "cpus_per_task": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "time": {
+      "type": "string",
+      "default": "00:02:00"
+    }
+  }
+}

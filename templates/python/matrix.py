@@ -17,8 +17,10 @@ def main():
         with args.config.open(encoding="utf-8") as stream:
             config = json.load(stream)
         fields = {"matrix_size", "precision", "a_value", "b_value"}
-        if not isinstance(config, dict) or set(config) != fields:
-            raise ValueError('Config must contain "matrix_size", "precision", "a_value" and "b_value" only')
+        if not isinstance(config, dict) or set(config) - {"slurm"} != fields:
+            raise ValueError('Config must contain "matrix_size", "precision", "a_value" and "b_value", with an optional "slurm" section')
+        if "slurm" in config and not isinstance(config["slurm"], dict):
+            raise ValueError('"slurm" must be an object')
         size = config["matrix_size"]
         if type(size) is not int or size < 1:
             raise ValueError("matrix_size must be a positive integer")
