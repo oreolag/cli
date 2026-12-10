@@ -9,6 +9,7 @@
     ansible_python_interpreter: /usr/bin/python3
     cli_remote_path: /opt
     cli_repository: "https://github.com/oreolag/cli.git"
+    hosts_default: odev_servers
     # control variables
     all : false
     build: false
