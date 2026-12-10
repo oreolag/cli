@@ -150,6 +150,13 @@ _odev_completions() {
     return 0
   fi
 
+  # Optional execution backend for Python project creation.
+  if [[ $cword -ge 3 && "${words[1]}" == "create" && "${words[2]}" == "python" &&
+        ( "$prev" == "--backend" || "$prev" == "-b" ) ]]; then
+    COMPREPLY=( $(compgen -W "local slurm" -- "$cur") )
+    return 0
+  fi
+
   # Server names from CMDB files containing hardware inventory.
   if [[ $cword -ge 3 && "${words[1]}" == "examine" &&
         ( "$prev" == "--server" || "$prev" == "-s" ) ]]; then
