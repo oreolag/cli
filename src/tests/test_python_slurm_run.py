@@ -27,7 +27,7 @@ class PythonSlurmRunTests(unittest.TestCase):
         self.old_cwd = Path.cwd()
         os.chdir(self.root)
         self.addCleanup(os.chdir, self.old_cwd)
-        (self.root / 'BACKEND').write_text('slurm\n')
+        (self.root / 'BACKEND_NAME').write_text('slurm\n')
         (self.root / 'matrix.sbatch').touch()
         (self.root / 'matrix.py').touch()
         self.settings = dict(partition='debug', nodes=1, ntasks=1, cpus_per_task=2, time='00:02:00')
@@ -81,10 +81,10 @@ class PythonSlurmRunTests(unittest.TestCase):
             with self.assertRaises(slurm.SlurmConfigError) as error:
                 slurm.launch(self.args)
             self.assertEqual(error.exception.key, 'missing_tool')
-        (self.root / 'BACKEND').write_text('local')
+        (self.root / 'BACKEND_NAME').write_text('local')
         with self.assertRaises(slurm.SlurmConfigError):
             slurm.launch(self.args)
-        (self.root / 'BACKEND').write_text('slurm')
+        (self.root / 'BACKEND_NAME').write_text('slurm')
         self.server.write_text('slurm:\n  controller: ""\n')
         with self.assertRaises(slurm.SlurmConfigError) as error:
             slurm.launch(self.args)

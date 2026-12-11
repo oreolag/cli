@@ -132,7 +132,7 @@ odev create config --workflow python --project example
 odev build python --name example
 ```
 
-Every new project has a `BACKEND` file containing `local` or `slurm`.
+Every new project has a `BACKEND_NAME` file containing `local` or `slurm`.
 For `--backend slurm`, project creation copies `matrix.sbatch` and prepends
 `config_spec_slurm.json` definitions to the project's `config_spec.json`.
 The separate Slurm specification is not copied into the project. Local projects

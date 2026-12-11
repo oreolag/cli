@@ -47,7 +47,7 @@ def launch(args):
     for tool in (['srun', 'sbatch'] if mode == 'sbatch' else ['srun']):
         if shutil.which(tool) is None:
             raise SlurmConfigError('missing_tool', tool)
-    backend = Path('BACKEND')
+    backend = Path('BACKEND_NAME')
     if not backend.is_file() or backend.read_text().strip() != 'slurm':
         raise SlurmConfigError('missing_prerequisite', 'a Python project created with --backend slurm')
     validate_assignment(args.db, args.controllers, args.hostname)
