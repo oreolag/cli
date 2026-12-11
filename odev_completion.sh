@@ -276,6 +276,34 @@ PY
     return 0
   fi
 
+  # Python Slurm launch modes and NUMA indices declared for the current worker.
+  if [[ $cword -ge 3 && "${words[1]}" == "run" && "${words[2]}" == "python" ]]; then
+    if [[ "$prev" == "--slurm" || "$prev" == "-s" ]]; then
+      COMPREPLY=( $(compgen -W "srun sbatch" -- "$cur") )
+      return 0
+    fi
+    if [[ "$prev" == "--numa" ]]; then
+      local numa_cmdb_path numa_hostname numa_indices
+      COMPREPLY=()
+      numa_cmdb_path="$("$base/src/read_yml.py" --db "$base/vars.yml" paths cmdb 2>/dev/null)" || return 0
+      numa_hostname="${HOSTNAME:-$(hostname -s)}"
+      numa_hostname="${numa_hostname%%.*}"
+      numa_indices="$(python3 - "${CMDB_DB_FILE:-$numa_cmdb_path/$numa_hostname.yml}" 2>/dev/null <<'PYNUMA'
+from pathlib import Path
+import sys
+import yaml
+
+server = yaml.safe_load(Path(sys.argv[1]).read_text())
+entries = server.get("devices", {}).get("cpu", {}).get("numa", [])
+print("\n".join(str(index) for index in sorted({entry["id"] for entry in entries
+    if isinstance(entry, dict) and type(entry.get("id")) is int and entry["id"] >= 0})))
+PYNUMA
+      )" || return 0
+      COMPREPLY=( $(compgen -W "$numa_indices" -- "$cur") )
+      return 0
+    fi
+  fi
+
   # Python experiment indices from the selected project's existing configs.
   if [[ $cword -ge 3 && "${words[1]}" == "run" && "${words[2]}" == "python" &&
         ( "$prev" == "--config" || "$prev" == "-c" ) ]]; then

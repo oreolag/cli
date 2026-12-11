@@ -18,4 +18,4 @@ echo "Worker: $(hostname)"
 echo "Working directory: $PWD"
 
 config="${1:-config_001.json}"
-srun .venv/bin/python matrix.py --config "$config"
+srun --cpus-per-task="${SLURM_CPUS_PER_TASK:-1}" .venv/bin/python matrix.py --config "$config"

@@ -145,8 +145,26 @@ project's merged specification to change question defaults, or a generated
 configuration to change one experiment. Python environment preparation is
 unchanged; `matrix.py` accepts the Slurm section but only uses matrix settings.
 
-The batch launcher still uses its resource directives. Translating the generated
-Slurm settings into execution options is a separate implementation step.
+The selected configuration's Slurm settings are passed as command-line resource
+options for both Slurm modes, overriding the batch script's fallback directives.
+
+```bash
+odev run python --name example --config 1              # local (unchanged)
+odev run python --name example --config 1 --slurm srun
+odev run python --name example --config 1 --slurm sbatch
+odev run python --name example --config 1 --numa 0
+```
+
+`--numa` and `--slurm` are mutually exclusive. Slurm execution requires a project
+created with `--backend slurm`, a prepared `.venv`, Slurm tools, and a valid
+current-machine controller assignment in the CMDB. `srun` waits for resources
+and returns terminal output; `sbatch` returns a job ID and writes batch output.
+NumPy/OpenMP thread limits follow `slurm.cpus_per_task`. Multiple tasks run
+independent copies of this example; they do not distribute a matrix calculation.
+
+`--numa N` is a placeholder: it prints “To be implemented” and exits without
+running the program or submitting a Slurm job. Its flag and NUMA-index completion
+remain available; CPU/memory placement will be developed separately.
 
 From the prepared project directory, submit on a configured Slurm cluster:
 
@@ -158,5 +176,4 @@ sbatch matrix.sbatch config_002.json
 
 The project, configuration and `.venv` must be accessible at the same path on
 the selected worker. The backend flag adds launcher files; it does not install
-Slurm or change the existing local `odev run python` command. CLI submission
-flags will be added in a separate step.
+Slurm. Without execution flags, `odev run python` continues to run locally.
