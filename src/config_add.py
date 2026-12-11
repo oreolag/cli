@@ -53,7 +53,7 @@ def parameter_definitions(definitions):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("definitions", type=Path, help="Parameter definitions, e.g. config_spec.json")
+    parser.add_argument("definitions", type=Path, help="Parameter definitions; output goes to configs/ beside this file")
     args = parser.parse_args()
     try:
         with (Path(__file__).resolve().parents[1] / "vars.yml").open(encoding="utf-8") as stream:
@@ -113,10 +113,16 @@ def main():
     # No output file is created until every answer is valid.
     content = json.dumps(config, indent=2, allow_nan=False) + "\n"
 
+    output_dir = args.definitions.parent / "configs"
+    try:
+        output_dir.mkdir(exist_ok=True)
+    except OSError as error:
+        parser.error(f"Cannot create configuration directory: {error}")
+
     # Exclusive creation also prevents overwrites by concurrent invocations.
     # Preserve index identity if the configured width changes later.
     used_indices = set()
-    for path in Path.cwd().glob("config_*.json"):
+    for path in output_dir.glob("config_*.json"):
         match = re.fullmatch(r"config_([0-9]+)\.json", path.name)
         if match:
             used_indices.add(int(match[1]))
@@ -125,7 +131,7 @@ def main():
         if number in used_indices:
             number += 1
             continue
-        output = Path(f"config_{number:0{index_width}d}.json")
+        output = output_dir / f"config_{number:0{index_width}d}.json"
         try:
             with output.open("x", encoding="utf-8") as stream:
                 stream.write(content)

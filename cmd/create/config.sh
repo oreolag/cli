@@ -63,7 +63,7 @@ for field in "" ${mandatory_flags//,/ }; do
   fi
 done
 
-# The helper writes numbered configs in its working directory.
+# The helper keeps the specification here and writes numbered files in configs/.
 cd "$project_path"
 config_file="$(python3 "$ODEV_PATH/src/config_add.py" config_spec.json)" || exit $?
 python3 "$ODEV_PATH/src/odev_messages.py" --success created_config "$config_file"

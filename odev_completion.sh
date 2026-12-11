@@ -311,13 +311,13 @@ PYNUMA
     COMPREPLY=()
     for (( python_i=3; python_i < cword; python_i++ )); do
       case "${words[python_i]}" in
-        --name|-n) python_project="${words[python_i+1]:-}" ;;
-        --name=*) python_project="${words[python_i]#--name=}" ;;
+        --project|-p) python_project="${words[python_i+1]:-}" ;;
+        --project=*) python_project="${words[python_i]#--project=}" ;;
       esac
     done
     [[ "$python_project" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]] || return 0
     python_projects_path="$(python3 "$base/src/odev_path.py" projects 2>/dev/null)" || return 0
-    python_indices="$(python3 - "$python_projects_path/python/$python_project" 2>/dev/null <<'PYCONFIG'
+    python_indices="$(python3 - "$python_projects_path/python/$python_project/configs" 2>/dev/null <<'PYCONFIG'
 from collections import Counter
 from pathlib import Path
 import re
@@ -382,7 +382,9 @@ PYCONFIG
   fi
 
   # Existing project names for workflow actions.
-  if [[ $cword -ge 3 && ( "$prev" == "--name" || "$prev" == "-n" ) &&
+  if [[ $cword -ge 3 &&
+        ( ( "${words[2]}" == "python" && ( "$prev" == "--project" || "$prev" == "-p" ) ) ||
+          ( "${words[2]}" != "python" && ( "$prev" == "--name" || "$prev" == "-n" ) ) ) &&
         "${words[2]}" != "playbook" && "${words[2]}" != "workflow" ]]; then
     case "${words[1]}" in
       run|build|program|validate|delete)

@@ -8,7 +8,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 /opt/odev/src/config_add.py config_spec.json
-python3 main.py --config config_001.json
+python3 main.py --config configs/config_001.json
 ```
 
 For an existing odev project, generate its config from any directory with:
@@ -18,7 +18,7 @@ odev create config --workflow python --project manual_project
 ```
 
 This reads `<odev_data_path>/projects/python/manual_project/config_spec.json`
-and saves the numbered config in that project. Missing workflow/project flags
+and saves the numbered config in that project's `configs/` directory. Missing workflow/project flags
 are prompted using the usual odev dialogs. This command needs neither GitHub
 authentication nor an installed Python workflow when the project already exists.
 
@@ -28,7 +28,7 @@ authentication nor an installed Python workflow when the project already exists.
 |---|---|
 | `config_spec.json` | Parameter definitions: types, defaults, inclusive ranges and choices. |
 | `/opt/odev/src/config_add.py` | Shared odev helper that validates settings and creates numbered configs. |
-| `config_001.json` | Generated values for one experiment; read by `main.py`. |
+| `configs/config_001.json` | Generated values for one experiment; read by `main.py`. |
 | `main.py` | Matrix calculation and correctness check. |
 
 ## Create an experiment
@@ -45,7 +45,8 @@ The definitions currently allow:
 Edit `config_spec.json` to change defaults or accepted ranges. The generator
 reads the JSON definitions file passed as a positional argument, uses Python's
 standard library plus odev's PyYAML dependency, and writes experiment files in
-the current directory. Filename padding follows `config_index_width` in the CLI's
+the `configs/` directory beside `config_spec.json`. The directory is created
+automatically; the specification remains at the project root. Filename padding follows `config_index_width` in the CLI's
 `vars.yml` (default: 3, giving `config_001.json`). This is a minimum width, not an
 index limit. Existing indices are skipped even if their filename padding differs.
 
@@ -57,7 +58,7 @@ a_value (-100-100) [1.0]:
 b_value (-100-100) [2.0]:
 ```
 
-On the first invocation this creates `config_001.json`:
+On the first invocation this creates `configs/config_001.json`:
 
 ```json
 {
@@ -71,7 +72,7 @@ On the first invocation this creates `config_001.json`:
 Press Enter to accept a default. Invalid input repeats the same prompt without
 an intervening error message. Fields are asked in their definitions-file order.
 Subsequent invocations create
-`config_002.json`, and so on, choosing the first unused positive number.
+`configs/config_002.json`, and so on, choosing the first unused positive number.
 Existing files are never overwritten. No file is created until all answers are
 valid. Ctrl+C or end-of-input cancels without creating a config.
 Use `python3 /opt/odev/src/config_add.py --help` for command usage.
@@ -79,7 +80,7 @@ Use `python3 /opt/odev/src/config_add.py --help` for command usage.
 The definitions file is not an experiment config. Run the generated file:
 
 ```bash
-python3 main.py --config config_001.json
+python3 main.py --config configs/config_001.json
 ```
 
 `main.py` retains basic input checks but does not read the definitions or enforce
@@ -121,15 +122,15 @@ The helper is shared; it is not copied into each application template.
 Python projects default to local execution:
 
 ```bash
-odev create python --name example --push 0
+odev create python --project example --push 0
 ```
 
 To include the optional Slurm batch launcher:
 
 ```bash
-odev create python --name example --push 0 --backend slurm
+odev create python --project example --push 0 --backend slurm
 odev create config --workflow python --project example
-odev build python --name example
+odev build python --project example
 ```
 
 Every new project has a `BACKEND_NAME` file containing `local` or `slurm`.
@@ -149,10 +150,10 @@ The selected configuration's Slurm settings are passed as command-line resource
 options for both Slurm modes, overriding the batch script's fallback directives.
 
 ```bash
-odev run python --name example --config 1              # local (unchanged)
-odev run python --name example --config 1 --slurm srun
-odev run python --name example --config 1 --slurm sbatch
-odev run python --name example --config 1 --numa 0
+odev run python --project example --config 1              # local (unchanged)
+odev run python --project example --config 1 --slurm srun
+odev run python --project example --config 1 --slurm sbatch
+odev run python --project example --config 1 --numa 0
 ```
 
 `--numa` and `--slurm` are mutually exclusive. Slurm execution requires a project
@@ -171,8 +172,12 @@ From the prepared project directory, submit on a configured Slurm cluster:
 ```bash
 sbatch main.sbatch
 # Or select another configuration:
-sbatch main.sbatch config_002.json
+sbatch main.sbatch configs/config_002.json
 ```
+
+Execution resolves `--config 1` against files in `configs/`, regardless of
+filename padding. Project completion uses `--project`/`-p`; configuration-index
+completion lists the selected project's unambiguous indices from `configs/`.
 
 The project, configuration and `.venv` must be accessible at the same path on
 the selected worker. The backend flag adds launcher files; it does not install

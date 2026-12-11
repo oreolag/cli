@@ -31,7 +31,8 @@ class PythonSlurmRunTests(unittest.TestCase):
         (self.root / 'main.sbatch').touch()
         (self.root / 'main.py').touch()
         self.settings = dict(partition='debug', nodes=1, ntasks=1, cpus_per_task=2, time='00:02:00')
-        self.config = self.root / 'config_001.json'
+        (self.root / 'configs').mkdir()
+        self.config = self.root / 'configs/config_001.json'
         self.write_config()
         self.server = self.root / 'worker.yml'
         self.server.write_text('slurm:\n  controller: controller\ndevices:\n  cpu:\n    numa:\n      - id: 1\n        list: "2-3"\n')
@@ -65,6 +66,14 @@ class PythonSlurmRunTests(unittest.TestCase):
         self.assertIn('--ntasks=1', command)
         self.assertIn('--export=ALL', command)
         self.assertEqual(command[-2:], ['main.sbatch', str(self.config)])
+
+    def test_relative_config_path_is_forwarded_for_both_slurm_modes(self):
+        self.args.config = Path('configs/config_001.json')
+        for mode in ('srun', 'sbatch'):
+            self.args.mode = mode
+            command, _ = slurm.launch(self.args)
+            expected = str(self.args.config.resolve()) if mode == 'srun' else str(self.args.config)
+            self.assertEqual(command[-1], expected)
 
     def test_invalid_resource_values_fail_before_submission(self):
         for key, value in [('nodes', True), ('ntasks', 0), ('cpus_per_task', '2'),
@@ -115,6 +124,13 @@ class PythonSlurmRunTests(unittest.TestCase):
         reader = source / 'read_yml.py'
         reader.write_text('#!/bin/sh\necho /unused\n')
         reader.chmod(0o755)
+        projects = self.root / 'projects'
+        for name in ('new_one', 'new_two'):
+            (projects / 'python' / name / 'configs').mkdir(parents=True)
+        (projects / 'python/new_one/configs/config_1.json').touch()
+        (projects / 'python/new_one/configs/config_002.json').touch()
+        (projects / 'python/new_one/config_009.json').touch()
+        (source / 'odev_path.py').write_text('print(' + repr(str(projects)) + ')\n')
         command = r'''source "$COMPLETION_SOURCE"
 getent() { printf 'odev-users:x:1000:%s\n' "$USER"; }
 _odev_source_flags() { return 0; }
@@ -128,7 +144,19 @@ for flag in --slurm -s; do
 done
 COMP_WORDS=(odev run python --numa ""); COMP_CWORD=4
 _odev_completions
-[[ "${COMPREPLY[*]}" == 1 ]]
+[[ "${COMPREPLY[*]}" == 1 ]] || exit 1
+for action in build run delete; do
+  for flag in --project -p; do
+    COMP_WORDS=(odev "$action" python "$flag" ne); COMP_CWORD=4
+    _odev_completions
+    [[ "${COMPREPLY[*]}" == "new_one new_two" ]] || exit 1
+  done
+done
+for flag in --project -p; do
+  COMP_WORDS=(odev run python "$flag" new_one --config ""); COMP_CWORD=6
+  _odev_completions
+  [[ "${COMPREPLY[*]}" == "1 2" ]] || exit 1
+done
 '''
         binaries = self.root / 'python-bin'
         binaries.mkdir()
@@ -155,7 +183,15 @@ _odev_completions
             env=dict(os.environ, ODEV_PATH=str(ROOT), PROJECTS_PATH=str(self.root.parent),
                      SUBCOMMAND='', name=self.root.name, config='1', numa='-', slurm='-'))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('LOCAL main.py --config config_001.json', result.stdout)
+        self.assertIn('LOCAL main.py --config configs/config_001.json', result.stdout)
+        # A differently padded duplicate must fail rather than select arbitrarily.
+        (self.root / 'configs/config_1.json').write_text('{}')
+        result = subprocess.run(['bash', '-c', body], capture_output=True, text=True,
+            env=dict(os.environ, ODEV_PATH=str(ROOT), PROJECTS_PATH=str(self.root.parent),
+                     SUBCOMMAND='', name=self.root.name, config='1', numa='-', slurm='-'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('one matching configuration file', result.stderr)
+        self.assertNotIn('LOCAL', result.stdout)
 
     def test_numa_placeholder_does_not_run_or_check_project(self):
         workflow = Path(os.environ.get('ODEV_WORKFLOW_TEST_SOURCE',

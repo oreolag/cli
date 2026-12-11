@@ -17,5 +17,5 @@ echo "Job: $SLURM_JOB_ID"
 echo "Worker: $(hostname)"
 echo "Working directory: $PWD"
 
-config="${1:-config_001.json}"
+config="${1:-configs/config_001.json}"
 srun --cpus-per-task="${SLURM_CPUS_PER_TASK:-1}" .venv/bin/python main.py --config "$config"
