@@ -85,6 +85,25 @@ _odev_completions() {
   base="$(_odev_script_dir)"
   root="$base/cmd"
 
+  # Project names need only the data path, not workflow flag metadata.
+  if [[ $cword -ge 3 && "${words[2]:-}" == "python" &&
+        ( "$prev" == "--project" || "$prev" == "-p" ) ]]; then
+    case "${words[1]}" in
+      run|build|delete)
+        local python_projects_path candidate project
+        COMPREPLY=()
+        python_projects_path="$(python3 "$base/src/odev_path.py" projects 2>/dev/null)" || return 0
+        for candidate in "$python_projects_path/python/"*/; do
+          [[ -d "$candidate" ]] || continue
+          project="${candidate%/}"
+          project="${project##*/}"
+          [[ "$project" == "$cur"* ]] && COMPREPLY+=("$project")
+        done
+        return 0
+        ;;
+    esac
+  fi
+
   _odev_source_flags "$base" "${words[1]:-GENERAL}" || return 0
 
   # -----------------------------
@@ -382,9 +401,8 @@ PYCONFIG
   fi
 
   # Existing project names for workflow actions.
-  if [[ $cword -ge 3 &&
-        ( ( "${words[2]}" == "python" && ( "$prev" == "--project" || "$prev" == "-p" ) ) ||
-          ( "${words[2]}" != "python" && ( "$prev" == "--name" || "$prev" == "-n" ) ) ) &&
+  if [[ $cword -ge 3 && ( "$prev" == "--name" || "$prev" == "-n" ) &&
+        "${words[2]}" != "python" &&
         "${words[2]}" != "playbook" && "${words[2]}" != "workflow" ]]; then
     case "${words[1]}" in
       run|build|program|validate|delete)

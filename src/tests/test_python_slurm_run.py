@@ -145,6 +145,8 @@ done
 COMP_WORDS=(odev run python --numa ""); COMP_CWORD=4
 _odev_completions
 [[ "${COMPREPLY[*]}" == 1 ]] || exit 1
+# Project completion must work even when unrelated metadata fails to load.
+_odev_source_flags() { return 1; }
 for action in build run delete; do
   for flag in --project -p; do
     COMP_WORDS=(odev "$action" python "$flag" ne); COMP_CWORD=4
@@ -152,6 +154,7 @@ for action in build run delete; do
     [[ "${COMPREPLY[*]}" == "new_one new_two" ]] || exit 1
   done
 done
+_odev_source_flags() { return 0; }
 for flag in --project -p; do
   COMP_WORDS=(odev run python "$flag" new_one --config ""); COMP_CWORD=6
   _odev_completions
