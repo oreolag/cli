@@ -28,8 +28,8 @@ class PythonSlurmRunTests(unittest.TestCase):
         os.chdir(self.root)
         self.addCleanup(os.chdir, self.old_cwd)
         (self.root / 'BACKEND_NAME').write_text('slurm\n')
-        (self.root / 'matrix.sbatch').touch()
-        (self.root / 'matrix.py').touch()
+        (self.root / 'main.sbatch').touch()
+        (self.root / 'main.py').touch()
         self.settings = dict(partition='debug', nodes=1, ntasks=1, cpus_per_task=2, time='00:02:00')
         self.config = self.root / 'config_001.json'
         self.write_config()
@@ -64,7 +64,7 @@ class PythonSlurmRunTests(unittest.TestCase):
         self.assertEqual(command[0], 'sbatch')
         self.assertIn('--ntasks=1', command)
         self.assertIn('--export=ALL', command)
-        self.assertEqual(command[-2:], ['matrix.sbatch', str(self.config)])
+        self.assertEqual(command[-2:], ['main.sbatch', str(self.config)])
 
     def test_invalid_resource_values_fail_before_submission(self):
         for key, value in [('nodes', True), ('ntasks', 0), ('cpus_per_task', '2'),
@@ -155,7 +155,7 @@ _odev_completions
             env=dict(os.environ, ODEV_PATH=str(ROOT), PROJECTS_PATH=str(self.root.parent),
                      SUBCOMMAND='', name=self.root.name, config='1', numa='-', slurm='-'))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('LOCAL matrix.py --config config_001.json', result.stdout)
+        self.assertIn('LOCAL main.py --config config_001.json', result.stdout)
 
     def test_numa_placeholder_does_not_run_or_check_project(self):
         workflow = Path(os.environ.get('ODEV_WORKFLOW_TEST_SOURCE',

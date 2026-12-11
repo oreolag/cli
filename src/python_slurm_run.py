@@ -61,13 +61,13 @@ def launch(args):
                  'BLIS_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
         environment[name] = str(threads)
     if mode == 'sbatch':
-        if not Path('matrix.sbatch').is_file():
-            raise SlurmConfigError('file_not_found', 'matrix.sbatch')
+        if not Path('main.sbatch').is_file():
+            raise SlurmConfigError('file_not_found', 'main.sbatch')
         command = ['sbatch', *options, '--chdir=' + str(Path.cwd()), '--export=ALL',
-                   'matrix.sbatch', str(args.config)]
+                   'main.sbatch', str(args.config)]
     else:
         command = ['srun', *options, str(Path.cwd() / '.venv/bin/python'),
-                   str(Path.cwd() / 'matrix.py'), '--config', str(args.config.resolve())]
+                   str(Path.cwd() / 'main.py'), '--config', str(args.config.resolve())]
     return command, environment
 
 
