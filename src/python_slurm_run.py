@@ -63,7 +63,11 @@ def launch(args):
     if mode == 'sbatch':
         if not Path('main.sbatch').is_file():
             raise SlurmConfigError('file_not_found', 'main.sbatch')
+        logs = Path.cwd() / 'logs'
+        logs.mkdir(exist_ok=True)
         command = ['sbatch', *options, '--chdir=' + str(Path.cwd()), '--export=ALL',
+                   '--output=' + str(logs / 'slurm-%j.out'),
+                   '--error=' + str(logs / 'slurm-%j.err'),
                    'main.sbatch', str(args.config)]
     else:
         command = ['srun', *options, str(Path.cwd() / '.venv/bin/python'),

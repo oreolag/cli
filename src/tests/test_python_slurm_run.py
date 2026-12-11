@@ -58,6 +58,7 @@ class PythonSlurmRunTests(unittest.TestCase):
         self.assertEqual(command[-2:], ['--config', str(self.config.resolve())])
         self.assertEqual(environment['OPENBLAS_NUM_THREADS'], '2')
         self.assertNotIn('--nodelist=worker', command)
+        self.assertFalse((self.root / 'logs').exists())
 
     def test_sbatch_forwards_selected_config_and_options(self):
         self.args.mode = 'sbatch'
@@ -66,6 +67,23 @@ class PythonSlurmRunTests(unittest.TestCase):
         self.assertIn('--ntasks=1', command)
         self.assertIn('--export=ALL', command)
         self.assertEqual(command[-2:], ['main.sbatch', str(self.config)])
+        self.assertTrue((self.root / 'logs').is_dir())
+        self.assertIn('--output=' + str(Path.cwd() / 'logs/slurm-%j.out'), command)
+        self.assertIn('--error=' + str(Path.cwd() / 'logs/slurm-%j.err'), command)
+
+    def test_existing_logs_are_preserved_on_repeated_submission(self):
+        self.args.mode = 'sbatch'
+        slurm.launch(self.args)
+        existing = self.root / 'logs/slurm-1.out'
+        existing.write_text('previous output')
+        slurm.launch(self.args)
+        self.assertEqual(existing.read_text(), 'previous output')
+
+    def test_logs_path_must_be_a_directory(self):
+        self.args.mode = 'sbatch'
+        (self.root / 'logs').write_text('not a directory')
+        with self.assertRaises(FileExistsError):
+            slurm.launch(self.args)
 
     def test_relative_config_path_is_forwarded_for_both_slurm_modes(self):
         self.args.config = Path('configs/config_001.json')
@@ -105,7 +123,7 @@ class PythonSlurmRunTests(unittest.TestCase):
         for name in ['sbatch', 'srun']:
             tool = binaries / name
             tool.write_text('#!' + sys.executable + '\nimport json,os,sys\n'
-                            'print(json.dumps({"args":sys.argv[1:],"threads":os.environ["OMP_NUM_THREADS"]}))\n')
+                            'print(json.dumps({"args":sys.argv[1:],"threads":os.environ["OMP_NUM_THREADS"],"logs_exist":os.path.isdir("logs")}))\n')
             tool.chmod(0o755)
         result = subprocess.run([sys.executable, str(SOURCE), '--config', str(self.config),
                                  '--mode', 'sbatch', '--db', str(self.server),
@@ -117,6 +135,7 @@ class PythonSlurmRunTests(unittest.TestCase):
         output = json.loads(result.stdout)
         self.assertIn('--cpus-per-task=2', output['args'])
         self.assertEqual(output['threads'], '2')
+        self.assertTrue(output['logs_exist'])
 
     def test_completion_modes_and_cmdb_numa_indices(self):
         source = self.root / 'completion-fixture/src'

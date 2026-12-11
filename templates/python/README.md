@@ -160,6 +160,10 @@ odev run python --project example --config 1 --numa 0
 created with `--backend slurm`, a prepared `.venv`, Slurm tools, and a valid
 current-machine controller assignment in the CMDB. `srun` waits for resources
 and returns terminal output; `sbatch` returns a job ID and writes batch output.
+Before batch submission, odev creates the project's `logs/` directory if missing.
+Standard output goes to `logs/slurm-<job-id>.out`; standard error goes to
+`logs/slurm-<job-id>.err`. Existing directories and logs are preserved. Local
+execution and `--slurm srun` continue to print to the terminal.
 NumPy/OpenMP thread limits follow `slurm.cpus_per_task`. Multiple tasks run
 independent copies of this example; they do not distribute a matrix calculation.
 
@@ -170,6 +174,8 @@ remain available; CPU/memory placement will be developed separately.
 From the prepared project directory, submit on a configured Slurm cluster:
 
 ```bash
+# Direct sbatch requires the log directory to exist before submission.
+mkdir -p logs
 sbatch main.sbatch
 # Or select another configuration:
 sbatch main.sbatch configs/config_002.json
