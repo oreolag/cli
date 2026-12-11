@@ -10,7 +10,7 @@
 set -euo pipefail
 
 # The project and its .venv must be accessible on the selected worker.
-# To select a worker explicitly: sbatch --nodelist=<worker> matrix.sbatch
+# To select a worker explicitly: sbatch --nodelist=<worker> main.sbatch
 cd "${SLURM_SUBMIT_DIR:?Submit this script using sbatch}"
 
 echo "Job: $SLURM_JOB_ID"
@@ -18,4 +18,4 @@ echo "Worker: $(hostname)"
 echo "Working directory: $PWD"
 
 config="${1:-config_001.json}"
-srun --cpus-per-task="${SLURM_CPUS_PER_TASK:-1}" .venv/bin/python matrix.py --config "$config"
+srun --cpus-per-task="${SLURM_CPUS_PER_TASK:-1}" .venv/bin/python main.py --config "$config"

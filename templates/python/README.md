@@ -8,7 +8,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 /opt/odev/src/config_add.py config_spec.json
-python3 matrix.py --config config_001.json
+python3 main.py --config config_001.json
 ```
 
 For an existing odev project, generate its config from any directory with:
@@ -28,8 +28,8 @@ authentication nor an installed Python workflow when the project already exists.
 |---|---|
 | `config_spec.json` | Parameter definitions: types, defaults, inclusive ranges and choices. |
 | `/opt/odev/src/config_add.py` | Shared odev helper that validates settings and creates numbered configs. |
-| `config_001.json` | Generated values for one experiment; read by `matrix.py`. |
-| `matrix.py` | Matrix calculation and correctness check. |
+| `config_001.json` | Generated values for one experiment; read by `main.py`. |
+| `main.py` | Matrix calculation and correctness check. |
 
 ## Create an experiment
 
@@ -79,15 +79,15 @@ Use `python3 /opt/odev/src/config_add.py --help` for command usage.
 The definitions file is not an experiment config. Run the generated file:
 
 ```bash
-python3 matrix.py --config config_001.json
+python3 main.py --config config_001.json
 ```
 
-`matrix.py` retains basic input checks but does not read the definitions or enforce
+`main.py` retains basic input checks but does not read the definitions or enforce
 their experiment ranges. Manually edited configs bypass the generator's bounds.
 
 ## Read the calculation
 
-`matrix.py` performs four steps:
+`main.py` performs four steps:
 
 1. Read the four application parameters from the experiment config.
 2. Create square matrices filled with `a_value` and `b_value`, respectively.
@@ -133,7 +133,7 @@ odev build python --name example
 ```
 
 Every new project has a `BACKEND_NAME` file containing `local` or `slurm`.
-For `--backend slurm`, project creation copies `matrix.sbatch` and prepends
+For `--backend slurm`, project creation copies `main.sbatch` and prepends
 `config_spec_slurm.json` definitions to the project's `config_spec.json`.
 The separate Slurm specification is not copied into the project. Local projects
 keep only the Python questions and do not receive a batch launcher.
@@ -143,7 +143,7 @@ keep only the Python questions and do not receive a batch launcher.
 stored in a nested `slurm` object alongside the application values. Edit the
 project's merged specification to change question defaults, or a generated
 configuration to change one experiment. Python environment preparation is
-unchanged; `matrix.py` accepts the Slurm section but only uses matrix settings.
+unchanged; `main.py` accepts the Slurm section but only uses matrix settings.
 
 The selected configuration's Slurm settings are passed as command-line resource
 options for both Slurm modes, overriding the batch script's fallback directives.
@@ -169,9 +169,9 @@ remain available; CPU/memory placement will be developed separately.
 From the prepared project directory, submit on a configured Slurm cluster:
 
 ```bash
-sbatch matrix.sbatch
+sbatch main.sbatch
 # Or select another configuration:
-sbatch matrix.sbatch config_002.json
+sbatch main.sbatch config_002.json
 ```
 
 The project, configuration and `.venv` must be accessible at the same path on
