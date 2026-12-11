@@ -14,7 +14,7 @@ COMMANDS = ('create', 'build', 'program', 'run', 'delete', 'validate')
 class WorkflowHelpTests(unittest.TestCase):
     def test_author_follows_selected_workflow(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             (root / 'src').mkdir()
             for script in ('cmd_help_print.sh', 'workflow_command_path.sh'):
                 shutil.copy(ROOT / 'src' / script, root / 'src' / script)

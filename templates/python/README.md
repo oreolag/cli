@@ -18,8 +18,8 @@ odev create config --workflow python --project manual_project
 ```
 
 This reads `<odev_data_path>/projects/python/manual_project/config_spec.json`
-and saves the numbered config in that project's `configs/` directory. Missing workflow/project flags
-are prompted using the usual odev dialogs. This command needs neither GitHub
+and saves the numbered config in that project's `configs/` directory. Missing
+workflow/project flags are prompted using the usual odev dialogs. This command needs neither GitHub
 authentication nor an installed Python workflow when the project already exists.
 
 ## Files
@@ -29,7 +29,10 @@ authentication nor an installed Python workflow when the project already exists.
 | `config_spec.json` | Parameter definitions: types, defaults, inclusive ranges and choices. |
 | `/opt/odev/src/config_add.py` | Shared odev helper that validates settings and creates numbered configs. |
 | `configs/config_001.json` | Generated values for one experiment; read by `main.py`. |
-| `main.py` | Matrix calculation and correctness check. |
+| `main.py` | Program entry point; initially a matrix calculation and correctness check. |
+| `BACKEND_NAME` | Project backend: `local` or `slurm`. |
+| `main.sbatch` | Batch launcher, included only for Slurm projects. |
+| `logs/` | Batch output and errors; created on first submission. |
 
 ## Create an experiment
 
@@ -46,8 +49,8 @@ Edit `config_spec.json` to change defaults or accepted ranges. The generator
 reads the JSON definitions file passed as a positional argument, uses Python's
 standard library plus odev's PyYAML dependency, and writes experiment files in
 the `configs/` directory beside `config_spec.json`. The directory is created
-automatically; the specification remains at the project root. Filename padding follows `config_index_width` in the CLI's
-`vars.yml` (default: 3, giving `config_001.json`). This is a minimum width, not an
+automatically; the specification remains at the project root. Filename padding
+follows `config_index_width` in the CLI's `vars.yml` (default: 3, giving `config_001.json`). This is a minimum width, not an
 index limit. Existing indices are skipped even if their filename padding differs.
 
 ```bash
@@ -119,7 +122,8 @@ The examples use the installed helper at `/opt/odev/src/config_add.py`. When
 working directly in this repository, use `../../src/config_add.py` instead.
 The helper is shared; it is not copied into each application template.
 
-Python projects default to local execution:
+Python projects default to local execution. `--project`/`-p` selects the project;
+`--push` is long-only and `--backend`/`-b` defaults to `local`:
 
 ```bash
 odev create python --project example --push 0
@@ -171,7 +175,8 @@ independent copies of this example; they do not distribute a matrix calculation.
 running the program or submitting a Slurm job. Its flag and NUMA-index completion
 remain available; CPU/memory placement will be developed separately.
 
-From the prepared project directory, submit on a configured Slurm cluster:
+The recommended submission command is `odev run python --project example --config 1 --slurm sbatch`.
+For direct Slurm use, submit from the prepared project directory:
 
 ```bash
 # Direct sbatch requires the log directory to exist before submission.
@@ -180,6 +185,10 @@ sbatch main.sbatch
 # Or select another configuration:
 sbatch main.sbatch configs/config_002.json
 ```
+
+Direct `sbatch main.sbatch` uses the resource directives in the script; it does
+not translate the JSON Slurm settings into resource options. The odev launcher
+performs that translation.
 
 Execution resolves `--config 1` against files in `configs/`, regardless of
 filename padding. Project completion uses `--project`/`-p`; configuration-index
