@@ -155,13 +155,6 @@ IFCONFIG_FLAGS=(
 CREATE_DESCRIPTION="Create a new playbook, project or workflow"
 CREATE_FLAGS=(
 )
-# slurm
-CREATE_SLURM_DESCRIPTION="Create a Slurm project for distributed computing"
-CREATE_SLURM_FLAGS=(
-  "name,n,Project name,-,-"
-  "push,p,Push to GitHub,0|1,1"
-)
-CREATE_SLURM_FLAGS_MANDATORY="name,push"
 # config
 CREATE_CONFIG_DESCRIPTION="Create an experiment configuration inside an existing project"
 CREATE_CONFIG_FLAGS=(

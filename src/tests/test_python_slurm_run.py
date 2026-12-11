@@ -215,6 +215,14 @@ done
         self.assertIn('one matching configuration file', result.stderr)
         self.assertNotIn('LOCAL', result.stdout)
 
+    def test_create_completion_keeps_python_without_legacy_slurm_workflow(self):
+        result = subprocess.run(['bash', '-c',
+            'source "$ODEV_PATH/odev_completion.sh"; _odev_list_subcommands "$ODEV_PATH/cmd" create'],
+            env=dict(os.environ, ODEV_PATH=str(ROOT)), text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('python', result.stdout.splitlines())
+        self.assertNotIn('slurm', result.stdout.splitlines())
+
     def test_numa_placeholder_does_not_run_or_check_project(self):
         workflow = Path(os.environ.get('ODEV_WORKFLOW_TEST_SOURCE',
                             ROOT.parent / 'workflows/python/run.sh'))

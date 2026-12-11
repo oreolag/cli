@@ -1,10 +1,8 @@
-"""Read-only Slurm eligibility checks and create-command failure gates."""
+"""Read-only Slurm eligibility and controller assignment checks."""
 import contextlib
 import io
 import json
-import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -152,84 +150,6 @@ class SlurmConfigTests(unittest.TestCase):
             self.assertEqual(main(args), 1)
         self.assertIn('Missing value: slurm.controller', errors.getvalue())
 
-    def command_fixture(self):
-        install = self.root / 'odev'
-        source = install / 'src'
-        source.mkdir(parents=True)
-        commands = install / 'cmd/create'
-        commands.mkdir(parents=True)
-        command = commands / 'slurm.sh'
-        command.write_bytes((ROOT / 'cmd/create/slurm.sh').read_bytes())
-        for name in ('required_tools_print.sh', 'which.sh', 'odev_messages.py', 'slurm_config_check.py'):
-            destination = source / name
-            destination.write_bytes((ROOT / 'src' / name).read_bytes())
-            destination.chmod(0o755)
-        (source / 'required_tools').write_text('sbatch\nsrun\n')
-        for name in ('read_yml.py', 'odev_path.py'):
-            (source / name).write_text('#!/usr/bin/env python3\nimport os\nprint(os.environ["TEST_CMDB"] if "read_yml" in __file__ else os.environ["TEST_PROJECTS"])\n')
-            (source / name).chmod(0o755)
-        # Stub metadata/path prompts to reach exactly the production preflight.
-        for name, body in {
-            'cmd_description_read.sh': 'echo Slurm',
-            'cmd_flags_read.sh': ':', 'cmd_mandatory_flags_read.sh': ':',
-            'cmd_help_print.sh': 'exit 2',
-            'odev_path_check.sh': 'echo REACHED_PROJECT_PATH_CHECK; exit 42',
-        }.items():
-            (source / name).write_text('#!/bin/bash\n' + body + '\n')
-            (source / name).chmod(0o755)
-        binaries = self.root / 'bin'
-        binaries.mkdir()
-        python = binaries / 'python3'
-        python.write_text('#!' + sys.executable + '\nimport os,sys\nos.execv(sys.executable, [sys.executable, *sys.argv[1:]])\n')
-        python.chmod(0o755)
-        for name in ('sbatch', 'srun'):
-            (binaries / name).write_text('#!/bin/sh\nexit 0\n')
-            (binaries / name).chmod(0o755)
-        # Bash 3 on macOS lacks mapfile. Metadata is empty in this fixture, so
-        # supply an empty-array stub for that builtin only when unavailable.
-        startup = self.root / 'bash-env'
-        startup.write_text('if ! type mapfile >/dev/null 2>&1; then mapfile() { eval "$2=()"; }; fi\n')
-        environment = dict(os.environ, ODEV_PATH=str(install), CMDB_DB_FILE=str(self.server),
-            HOSTNAME='worker', TEST_CMDB=str(self.root), TEST_PROJECTS=str(self.root / 'projects'),
-            PATH=str(binaries) + os.pathsep + os.environ['PATH'], TERM='xterm',
-            BASH_ENV=str(startup), PYTHONDONTWRITEBYTECODE='1')
-        return command, binaries, environment
-
-    def test_create_command_rejects_missing_tools_before_project_creation(self):
-        command, binaries, environment = self.command_fixture()
-        for tool in ('sbatch', 'srun'):
-            path = binaries / tool
-            path.rename(path.with_suffix('.disabled'))
-            result = subprocess.run(['bash', str(command)], env=environment, capture_output=True, text=True, timeout=10)
-            self.assertEqual(result.returncode, 1, result.stderr)
-            self.assertIn('Missing tool: ' + tool, result.stderr)
-            self.assertNotIn('REACHED_PROJECT_PATH_CHECK', result.stdout)
-            self.assertFalse((self.root / 'projects').exists())
-            path.with_suffix('.disabled').rename(path)
-
-    def test_create_command_rejects_assignment_before_project_creation(self):
-        command, _, environment = self.command_fixture()
-        self.write(self.server, {'slurm': {'controller': ''}})
-        result = subprocess.run(['bash', str(command)], env=environment, capture_output=True, text=True, timeout=10)
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn('Missing value: slurm.controller', result.stderr)
-        self.assertFalse((self.root / 'projects').exists())
-
-    def test_create_command_rejects_unlisted_worker_before_project_creation(self):
-        command, _, environment = self.command_fixture()
-        self.write(self.catalogue, {'controllers': [self.controller_entry(workers=['other'])]})
-        result = subprocess.run(['bash', str(command)], env=environment, capture_output=True, text=True, timeout=10)
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("worker 'worker' is not listed", result.stderr)
-        self.assertNotIn('REACHED_PROJECT_PATH_CHECK', result.stdout)
-        self.assertFalse((self.root / 'projects').exists())
-
-    def test_create_command_valid_configuration_reaches_next_check(self):
-        command, _, environment = self.command_fixture()
-        result = subprocess.run(['bash', str(command)], env=environment, capture_output=True, text=True, timeout=10)
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn('REACHED_PROJECT_PATH_CHECK', result.stdout)
-        self.assertFalse((self.root / 'projects').exists())
 
 
 if __name__ == '__main__':
