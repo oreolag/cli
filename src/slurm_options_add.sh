@@ -34,7 +34,8 @@ ntasks="1"
 ntasks_per_node="1"
 
 # get reserved servers
-my_servers=$(python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" --booked-hosts) || exit 1
+my_servers="$hostname"
+my_servers+=" $(python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" --booked-hosts)" || exit 1
 
 # loop through reserved servers
 cpus_per_task=()
