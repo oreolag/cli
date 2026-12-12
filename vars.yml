@@ -29,4 +29,5 @@ paths:
   cmdb: /opt
   inventory: /tmp
   mgmt: /opt/omgmt
+  slurm: /etc/slurm/slurm.conf
   tmp: /tmp
