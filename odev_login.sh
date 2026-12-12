@@ -112,6 +112,9 @@ echo ""
 # refresh the user's Ansible inventory (requires Tailscale login)
 "$ODEV_PATH/src/get_ansible_hosts.sh" "$username" >/dev/null 2>&1 || true
 
+# run slurm_options_add.sh as the login user
+sudo -H -u "$username" -- "$ODEV_PATH/src/slurm_options_add.sh"
+
 # check on workflows
 is_odev_developer=$("$ODEV_PATH/src/is_member.sh" "$username" odev-developers)
 installed="$(sudo -H -u "$username" -- "$ODEV_PATH/src/required_tools_print.sh" "$ODEV_PATH" "gh")"
