@@ -20,9 +20,27 @@ italic=$(tput sitm 2>/dev/null || true)
 normal=$(tput sgr0)
 
 # constants
-TMP_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths tmp)"
 CMDB_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths cmdb)"
 INVENTORY_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths inventory)"
+SLURM_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths slurm)"
+TMP_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths tmp)"
+
+# get reserved servers
+my_servers="$hostname"
+my_servers+=" $(python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" --booked-hosts)" || exit 1
+
+# partition
+partition_name=$(awk '
+  /^[[:space:]]*#/ { next }
+  /(^|[[:space:]])Default=YES([[:space:]]|$)/ {
+    for (i = 1; i <= NF; i++)
+      if ($i ~ /^PartitionName=/) {
+        sub(/^PartitionName=/, "", $i)
+        print $i
+        exit
+      }
+  }
+' "$SLURM_PATH")
 
 # nodes
 nodes="1"
@@ -32,10 +50,6 @@ ntasks="1"
 
 # ntasks-per-node
 ntasks_per_node="1"
-
-# get reserved servers
-my_servers="$hostname"
-my_servers+=" $(python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" --booked-hosts)" || exit 1
 
 # loop through reserved servers
 cpus_per_task=()
@@ -53,7 +67,6 @@ for server in $my_servers; do
 
   # more
 
-
 done
 
 # get maximum values
@@ -64,6 +77,7 @@ mkdir -p "$TMP_PATH"
 > "$TMP_PATH/slurm.options"
 
 # add to slurm.options
+printf '%s\n' "--partition=$partition_name" >> "$TMP_PATH/slurm.options"
 printf '%s\n' "--nodes=$nodes" >> "$TMP_PATH/slurm.options"
 printf '%s\n' "--ntasks=$ntasks" >> "$TMP_PATH/slurm.options"
 printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$TMP_PATH/slurm.options"
