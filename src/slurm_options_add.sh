@@ -42,8 +42,25 @@ partition_name=$(awk '
   }
 ' "$SLURM_PATH")
 
+# nodelist
+#nodelist=$(printf '%s\n' $my_servers | paste -sd ',' -)
+nodelist="$hostname"
+
 # nodes
-nodes="1"
+nodes=$(printf '%s\n' "$nodelist" | awk -F',' '{print NF}')
+
+# time
+time=$(awk '
+  /^[[:space:]]*#/ { next }
+  /(^|[[:space:]])Default=YES([[:space:]]|$)/ {
+    for (i = 1; i <= NF; i++)
+      if ($i ~ /^MaxTime=/) {
+        sub(/^MaxTime=/, "", $i)
+        print $i
+        exit
+      }
+  }
+' "$SLURM_PATH")
 
 # ntasks
 ntasks="1"
@@ -78,7 +95,9 @@ mkdir -p "$TMP_PATH"
 
 # add to slurm.options
 printf '%s\n' "--partition=$partition_name" >> "$TMP_PATH/slurm.options"
+printf '%s\n' "--nodelist=$nodelist" >> "$TMP_PATH/slurm.options"
 printf '%s\n' "--nodes=$nodes" >> "$TMP_PATH/slurm.options"
+printf '%s\n' "--time=$time" >> "$TMP_PATH/slurm.options"
 printf '%s\n' "--ntasks=$ntasks" >> "$TMP_PATH/slurm.options"
 printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$TMP_PATH/slurm.options"
 printf '%s\n' "--cpus-per-task=$cpus_per_task" >> "$TMP_PATH/slurm.options"
