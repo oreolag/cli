@@ -86,6 +86,24 @@ for server in $my_servers; do
 
 done
 
+#cpus=$(awk -v hostname="$hostname" '
+#  /^[[:space:]]*#/ { next }
+#  {
+#    node = ""
+#    cpu_count = ""
+#    for (i = 1; i <= NF; i++) {
+#      if ($i ~ /^NodeName=/)
+#        node = substr($i, 10)
+#      if ($i ~ /^CPUs=/)
+#        cpu_count = substr($i, 6)
+#    }
+#    if (node == hostname) {
+#      print cpu_count
+#      exit
+#    }
+#  }
+#' "${SLURM_PATH}/slurm.conf")
+
 # get maximum values
 cpus_per_task=$(printf '%s\n' "${cpus_per_task[@]}" | sort -nr | head -n 1)
 
