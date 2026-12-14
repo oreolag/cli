@@ -21,8 +21,8 @@ config="${1:?Configuration file required}"
 cd "$PROJECT_PATH" || exit 1
 
 echo "${bold}Slurm job:${normal}"
-echo "Job: $SLURM_JOB_ID"
 echo "Worker: $(hostname)"
+echo "Batch job: $SLURM_JOB_ID"
 echo "Date: $(date '+%Y-%m-%d %H:%M:%S %Z')"
 #echo "Working directory: $PWD"
 echo ""
