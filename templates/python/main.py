@@ -3,7 +3,16 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
+
+# Defining NumPy parameters before import so its numerical backend uses
+# the CPU count allocated to this task by Slurm. Local runs keep their settings.
+cpus = os.environ.get("SLURM_CPUS_PER_TASK")
+if cpus:
+    os.environ["OMP_NUM_THREADS"] = cpus
+    os.environ["OPENBLAS_NUM_THREADS"] = cpus
+    os.environ["MKL_NUM_THREADS"] = cpus
 
 import numpy as np
 

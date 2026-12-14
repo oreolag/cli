@@ -30,8 +30,8 @@ authentication nor an installed Python workflow when the project already exists.
 | `/opt/odev/src/config_add.py` | Shared odev helper that validates settings and creates numbered configs. |
 | `configs/config_001.json` | Generated values for one experiment; read by `main.py`. |
 | `main.py` | Program entry point; initially a matrix calculation and correctness check. |
-| `BACKEND_NAME` | Project backend: `local` or `slurm`. |
-| `main.sbatch` | Batch launcher, included only for Slurm projects. |
+| `slurm.options` | Job resource options, generated in the project at creation. |
+| `main.sbatch` | Batch application entry point; resources are passed by `run.sh`. |
 | `logs/` | Batch output and errors; created on first submission. |
 
 ## Create an experiment
@@ -112,9 +112,11 @@ storage of `float64`, with lower numerical precision. Larger matrices use more
 memory and computation; start small. The constant inputs make results easy to
 inspect; this is a learning example, not a comprehensive numerical benchmark.
 
-The application contains no workers, CPU-affinity handling, Slurm variables or
-scheduler metadata. NumPy may use multiple threads according to its numerical
-backend and execution environment.
+The application performs no worker selection or CPU-affinity handling. Before
+importing NumPy, it reads `SLURM_CPUS_PER_TASK` when present and sets OpenMP,
+OpenBLAS and MKL thread limits to the allocated CPU count. Without that variable,
+it preserves the existing environment. This policy belongs to the example
+application; the workflow only requests resources and launches the program.
 
 ## Helper location and Slurm
 
@@ -122,78 +124,97 @@ The examples use the installed helper at `/opt/odev/src/config_add.py`. When
 working directly in this repository, use `../../src/config_add.py` instead.
 The helper is shared; it is not copied into each application template.
 
-Python projects default to local execution. `--project`/`-p` selects the project;
-`--push` is long-only and `--backend`/`-b` defaults to `local`:
+Every Python project includes `main.py`, `main.sbatch` and a generated
+`slurm.options`. There is no creation-time backend choice or backend metadata.
+`--project`/`-p` selects the project; `--push` is long-only.
 
 ```bash
 odev create python --project example --push 0
-```
-
-To include the optional Slurm batch launcher:
-
-```bash
-odev create python --project example --push 0 --backend slurm
 odev create config --workflow python --project example
 odev build python --project example
 ```
 
-Every new project has a `BACKEND_NAME` file containing `local` or `slurm`.
-For `--backend slurm`, project creation copies `main.sbatch` and prepends
-`config_spec_slurm.json` definitions to the project's `config_spec.json`.
-The separate Slurm specification is not copied into the project. Local projects
-keep only the Python questions and do not receive a batch launcher.
+The application configuration asks only matrix questions and is saved under
+`configs/`. Build prepares `.venv` from `requirements.txt`. Before asking for a
+configuration index, run checks the project, its prepared Python environment,
+and whether any numbered configuration exists.
 
-`odev create config` asks `slurm.partition`, `slurm.nodes`, `slurm.ntasks`,
-`slurm.cpus_per_task` and `slurm.time` before the matrix questions. Answers are
-stored in a nested `slurm` object alongside the application values. Edit the
-project's merged specification to change question defaults, or a generated
-configuration to change one experiment. Python environment preparation is
-unchanged; `main.py` accepts the Slurm section but only uses matrix settings.
-
-The selected configuration's Slurm settings are passed as command-line resource
-options for both Slurm modes, overriding the batch script's fallback directives.
+Choose execution at run time:
 
 ```bash
-odev run python --project example --config 1              # local (unchanged)
+odev run python --project example --config 1
 odev run python --project example --config 1 --slurm srun
 odev run python --project example --config 1 --slurm sbatch
 odev run python --project example --config 1 --numa 0
 ```
 
-`--numa` and `--slurm` are mutually exclusive. Slurm execution requires a project
-created with `--backend slurm`, a prepared `.venv`, Slurm tools, and a valid
-current-machine controller assignment in the CMDB. `srun` waits for resources
-and returns terminal output; `sbatch` returns a job ID and writes batch output.
-Before batch submission, odev creates the project's `logs/` directory if missing.
-Standard output goes to `logs/slurm-<job-id>.out`; standard error goes to
-`logs/slurm-<job-id>.err`. Existing directories and logs are preserved. Local
-execution and `--slurm srun` continue to print to the terminal.
-NumPy/OpenMP thread limits follow `slurm.cpus_per_task`. Multiple tasks run
-independent copies of this example; they do not distribute a matrix calculation.
+Without `--slurm`, execution is local. `srun` requests resources and keeps output
+in the terminal. `sbatch` submits `main.sbatch` and returns a job ID; its `srun`
+executes the program within that allocation. Slurm and shared MUNGE authentication
+must already be configured. Slurm runs also validate the current machine's
+controller assignment and worker membership in the CMDB.
 
-`--numa N` is a placeholder: it prints “To be implemented” and exits without
-running the program or submitting a Slurm job. Its flag and NUMA-index completion
-remain available; CPU/memory placement will be developed separately.
+### Job resource options
 
-The recommended submission command is `odev run python --project example --config 1 --slurm sbatch`.
-For direct Slurm use, submit from the prepared project directory:
+`src/slurm_options_add.sh` generates the project's `slurm.options` using the
+installed Slurm configuration and CMDB. The current generator defaults to the
+local worker as its node list. Review the generated file before submitting.
+For example:
 
-```bash
-# Direct sbatch requires the log directory to exist before submission.
-mkdir -p logs
-sbatch main.sbatch
-# Or select another configuration:
-sbatch main.sbatch configs/config_002.json
+```text
+--partition=debug
+--nodelist=odev-development-01
+--nodes=1
+--time=00:02:00
+--ntasks=1
+--ntasks-per-node=1
+--cpus-per-task=1
 ```
 
-Direct `sbatch main.sbatch` uses the resource directives in the script; it does
-not translate the JSON Slurm settings into resource options. The odev launcher
-performs that translation.
+Each line is one long Slurm option, without shell quoting. Blank lines and
+comments are ignored. `src/slurm_options_read.sh` is sourced by the workflow to
+populate the options array; the options file itself is read as data, never
+executed. The reader checks the format and basic CPU/task counts; Slurm checks
+whether the requested resources are available and supported. Job name, working
+directory and log paths are controlled by odev, not by this file.
+
+The workflow reads the existing project file when launching. It does not
+currently regenerate it automatically on every run. To regenerate it explicitly:
+
+```bash
+project_path="$(python3 "$ODEV_PATH/src/odev_path.py" projects)/python/example"
+"$ODEV_PATH/src/slurm_options_add.sh" "$project_path"
+```
+
+This replaces the project's options file. Without a destination argument, the
+generator writes to the configured temporary directory instead.
+
+### Launching and output
+
+Standalone `workflows/python/run.sh` calls `srun` or `sbatch` directly using the
+resource options. The job name is `python/<project>`, and the working directory
+is the project root. Batch submission creates `logs/` if missing, preserving
+existing files. Standard output goes to `logs/slurm-<job-id>.out`; errors go to
+`logs/slurm-<job-id>.err`. Local and foreground runs keep terminal output.
+
+`main.sbatch` contains no `#SBATCH` directives: allocation options must reach
+`sbatch` before the script starts. It receives the selected application config
+as its first argument and launches `main.py` with the project's `.venv`.
+Direct `sbatch main.sbatch` does not read `slurm.options` and also needs an
+explicit configuration argument; use the odev command for the complete setup.
+
+NumPy thread settings belong to `main.py`. Before importing NumPy, the example
+uses `SLURM_CPUS_PER_TASK` to set OpenMP, OpenBLAS and MKL thread limits. Local
+runs without that variable preserve their existing environment. Multiple tasks
+run independent copies of the example; they do not distribute a single matrix
+calculation across workers.
 
 Execution resolves `--config 1` against files in `configs/`, regardless of
-filename padding. Project completion uses `--project`/`-p`; configuration-index
-completion lists the selected project's unambiguous indices from `configs/`.
+filename padding. Completion supports project names with `--project`/`-p`,
+configuration indices, `srun`/`sbatch`, and the CMDB's NUMA indices.
+`--numa` and `--slurm` are mutually exclusive. NUMA execution remains a placeholder
+that prints “To be implemented” without launching anything.
 
 The project, configuration and `.venv` must be accessible at the same path on
-the selected worker. The backend flag adds launcher files; it does not install
-Slurm. Without execution flags, `odev run python` continues to run locally.
+the selected workers. CMDB assignment checks and resource options do not enforce
+Booking permissions; scheduler-side reservation enforcement remains pending.
