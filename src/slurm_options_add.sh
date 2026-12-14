@@ -25,6 +25,9 @@ INVENTORY_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths 
 SLURM_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths slurm)"
 TMP_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths tmp)"
 
+# inputs
+OUTPUT_PATH="${1:-"$TMP_PATH"}"
+
 # get reserved servers
 my_servers="$hostname"
 my_servers+=" $(python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" --booked-hosts)" || exit 1
@@ -108,16 +111,16 @@ done
 cpus_per_task=$(printf '%s\n' "${cpus_per_task[@]}" | sort -nr | head -n 1)
 
 # create slurm.options after all CMDB values have been read
-mkdir -p "$TMP_PATH"
-> "$TMP_PATH/slurm.options"
+mkdir -p "$OUTPUT_PATH"
+> "$OUTPUT_PATH/slurm.options"
 
 # add to slurm.options
-printf '%s\n' "--partition=$partition_name" >> "$TMP_PATH/slurm.options"
-printf '%s\n' "--nodelist=$nodelist" >> "$TMP_PATH/slurm.options"
-printf '%s\n' "--nodes=$nodes" >> "$TMP_PATH/slurm.options"
-printf '%s\n' "--time=$time" >> "$TMP_PATH/slurm.options"
-printf '%s\n' "--ntasks=$ntasks" >> "$TMP_PATH/slurm.options"
-printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$TMP_PATH/slurm.options"
-printf '%s\n' "--cpus-per-task=$cpus_per_task" >> "$TMP_PATH/slurm.options"
+printf '%s\n' "--partition=$partition_name" >> "$OUTPUT_PATH/slurm.options"
+printf '%s\n' "--nodelist=$nodelist" >> "$OUTPUT_PATH/slurm.options"
+printf '%s\n' "--nodes=$nodes" >> "$OUTPUT_PATH/slurm.options"
+printf '%s\n' "--time=$time" >> "$OUTPUT_PATH/slurm.options"
+printf '%s\n' "--ntasks=$ntasks" >> "$OUTPUT_PATH/slurm.options"
+printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$OUTPUT_PATH/slurm.options"
+printf '%s\n' "--cpus-per-task=$cpus_per_task" >> "$OUTPUT_PATH/slurm.options"
 
 # author: https://github.com/jmoya82
