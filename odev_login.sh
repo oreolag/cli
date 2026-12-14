@@ -113,7 +113,7 @@ echo ""
 "$ODEV_PATH/src/get_ansible_hosts.sh" "$username" >/dev/null 2>&1 || true
 
 # run slurm_options_add.sh as the login user
-sudo -H -u "$username" -- "$ODEV_PATH/src/slurm_options_add.sh"
+#sudo -H -u "$username" -- "$ODEV_PATH/src/slurm_options_add.sh"
 
 # check on workflows
 is_odev_developer=$("$ODEV_PATH/src/is_member.sh" "$username" odev-developers)

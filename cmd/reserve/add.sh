@@ -203,4 +203,4 @@ python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" \
 "$ODEV_PATH/src/get_ansible_hosts.sh" "$(id -un)" >/dev/null 2>&1 || true
 
 # refresh slurm.options quietly after creating the reservation
-"$ODEV_PATH/src/slurm_options_add.sh" >/dev/null 2>&1 || true
+#"$ODEV_PATH/src/slurm_options_add.sh" >/dev/null 2>&1 || true
