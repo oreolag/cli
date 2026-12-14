@@ -195,7 +195,12 @@ Standalone `workflows/python/run.sh` calls `srun` or `sbatch` directly using the
 resource options. The job name is `python/<project>`, and the working directory
 is the project root. Batch submission creates `logs/` if missing, preserving
 existing files. Standard output goes to `logs/slurm-<job-id>.out`; errors go to
-`logs/slurm-<job-id>.err`. Local and foreground runs keep terminal output.
+`logs/slurm-<job-id>.err`. Batch submission also captures the project's options
+in memory before submitting and writes `logs/slurm-<job-id>.submission` after
+receiving the job ID. It records only resource options, not the odev-controlled
+job name/log paths or application config. A failed submission creates no snapshot.
+The batch script does not reread/print the options file. Local and foreground
+runs keep terminal output; foreground `srun` creates no submission snapshot.
 
 `main.sbatch` contains no `#SBATCH` directives: allocation options must reach
 `sbatch` before the script starts. It receives the selected application config

@@ -69,12 +69,15 @@ class PythonWorkflowTests(unittest.TestCase):
         for path in (self.binaries / 'srun', self.binaries / 'sbatch', self.project / '.venv/bin/python'):
             path.write_text(fake)
             path.chmod(0o755)
+        batch = self.binaries / 'sbatch'
+        batch.write_text('#!' + sys.executable + '\n' + "import json,os,sys\nfrom pathlib import Path\nPath(os.environ['SBATCH_CAPTURE']).write_text(json.dumps({\n    'tool':'sbatch', 'args':sys.argv[1:], 'logs':Path('logs').is_dir(),\n    'omp':os.environ.get('OMP_NUM_THREADS')}))\nif os.environ.get('SBATCH_FAIL') == '1':\n    print('Submission rejected', file=sys.stderr)\n    sys.exit(1)\nif os.environ.get('CHANGE_OPTIONS') == '1':\n    Path('slurm.options').write_text('--nodes=99')\nprint(os.environ.get('TEST_JOB_ID', '123'))\n")
+        batch.chmod(0o755)
         self.env = dict(os.environ, ODEV_PATH=str(self.cli), PROJECTS_PATH=str(self.projects),
             PROJECT_PATH=str(self.project), SUBCOMMAND='python', name='example', config='1',
             CMDB_PATH=str(self.data), hostname='worker', HOSTNAME='worker', numa='-',
             bold='', normal='', TERM='xterm', PROMPT_LOG=str(self.root / 'prompts'),
             PATH=str(self.binaries) + os.pathsep + os.environ['PATH'], OMP_NUM_THREADS='9',
-            PYTHONDONTWRITEBYTECODE='1')
+            PYTHONDONTWRITEBYTECODE='1', SBATCH_CAPTURE=str(self.root / 'sbatch.json'))
         self.run_source = (WORKFLOWS / 'python/run.sh').read_text()
 
     def execute(self, mode='-', body=None):
@@ -86,6 +89,10 @@ class PythonWorkflowTests(unittest.TestCase):
     def result(self, mode):
         result = self.execute(mode)
         self.assertEqual(result.returncode, 0, result.stderr)
+        if mode == 'sbatch':
+            self.assertIn('Submitted batch job ', result.stdout)
+            self.assertNotIn('RESULT:', result.stdout)
+            return json.loads((self.root / 'sbatch.json').read_text())
         return json.loads(next(line[7:] for line in result.stdout.splitlines() if line.startswith('RESULT:')))
 
     def test_local_uses_main_and_configs_without_creating_logs(self):
@@ -112,10 +119,31 @@ class PythonWorkflowTests(unittest.TestCase):
                        '--error=' + str(self.project / 'logs/slurm-%j.err')):
             self.assertIn(option, data['args'])
         self.assertEqual(data['args'][-2:], ['main.sbatch', 'configs/config_001.json'])
+        self.assertIn('--parsable', data['args'])
+        self.assertEqual((self.project / 'logs/slurm-123.submission').read_text(),
+                         (self.project / 'slurm.options').read_text())
         existing = self.project / 'logs/slurm-1.out'
         existing.write_text('keep')
         self.result('sbatch')
         self.assertEqual(existing.read_text(), 'keep')
+
+    def test_snapshot_uses_original_options_and_cluster_qualified_job_id(self):
+        original = (self.project / 'slurm.options').read_text()
+        self.env.update(TEST_JOB_ID='42;cluster', CHANGE_OPTIONS='1')
+        result = self.execute('sbatch')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Submitted batch job 42', result.stdout)
+        self.assertEqual((self.project / 'logs/slurm-42.submission').read_text(), original)
+        self.assertNotEqual((self.project / 'slurm.options').read_text(), original)
+
+    def test_failed_batch_submission_creates_no_snapshot_or_local_run(self):
+        self.env['SBATCH_FAIL'] = '1'
+        result = self.execute('sbatch')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Submission rejected', result.stderr)
+        self.assertEqual(list((self.project / 'logs').glob('*.submission')), [])
+        self.assertNotIn('Submitted batch job', result.stdout)
+        self.assertNotIn('RESULT:', result.stdout)
 
     def test_missing_tools_or_cmdb_assignment_stop_before_execution(self):
         (self.binaries / 'srun').rename(self.binaries / 'disabled-srun')
@@ -186,6 +214,7 @@ class PythonWorkflowTests(unittest.TestCase):
             env=dict(self.env, SLURM_SUBMIT_DIR=str(self.project), SLURM_JOB_ID='123',
                      SLURM_CPUS_PER_TASK='4'), capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('Slurm options:', result.stdout)
         data = json.loads(next(line[7:] for line in result.stdout.splitlines() if line.startswith('RESULT:')))
         self.assertIn('--cpus-per-task=4', data['args'])
         self.assertEqual(data['args'][-1], str(self.config))
