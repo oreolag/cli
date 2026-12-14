@@ -40,7 +40,7 @@ partition_name=$(awk '
         exit
       }
   }
-' "$SLURM_PATH")
+' "${SLURM_PATH}/slurm.conf")
 
 # nodelist
 #nodelist=$(printf '%s\n' $my_servers | paste -sd ',' -)
@@ -60,7 +60,7 @@ time=$(awk '
         exit
       }
   }
-' "$SLURM_PATH")
+' "${SLURM_PATH}/slurm.conf")
 
 # ntasks
 ntasks="1"
