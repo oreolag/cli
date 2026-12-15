@@ -115,17 +115,28 @@ class PythonWorkflowTests(unittest.TestCase):
         data = self.result('sbatch')
         self.assertTrue(data['logs'])
         for option in ('--cpus-per-task=2', '--job-name=python/example',
-                       '--output=' + str(self.project / 'logs/slurm-%j.out'),
-                       '--error=' + str(self.project / 'logs/slurm-%j.err')):
+                       '--output=' + str(self.project / 'logs/main.config_001-%j.out'),
+                       '--error=' + str(self.project / 'logs/main.config_001-%j.err')):
             self.assertIn(option, data['args'])
         self.assertEqual(data['args'][-2:], ['main.sbatch', 'configs/config_001.json'])
         self.assertIn('--parsable', data['args'])
-        self.assertEqual((self.project / 'logs/slurm-123.submission').read_text(),
+        self.assertEqual((self.project / 'logs/main.config_001-123.opt').read_text(),
                          (self.project / 'slurm.options').read_text())
-        existing = self.project / 'logs/slurm-1.out'
+        existing = self.project / 'logs/main.config_001-1.out'
         existing.write_text('keep')
         self.result('sbatch')
         self.assertEqual(existing.read_text(), 'keep')
+
+    def test_batch_log_prefix_uses_the_selected_config_filename(self):
+        selected = self.project / 'configs/config_0002.json'
+        self.config.rename(selected)
+        self.env['config'] = '2'
+        data = self.result('sbatch')
+        self.assertIn('--output=' + str(self.project / 'logs/main.config_0002-%j.out'), data['args'])
+        self.assertIn('--error=' + str(self.project / 'logs/main.config_0002-%j.err'), data['args'])
+        self.assertEqual(data['args'][-1], 'configs/config_0002.json')
+        self.assertTrue((self.project / 'logs/main.config_0002-123.opt').is_file())
+        self.assertFalse((self.project / 'logs/main.config_001-123.opt').exists())
 
     def test_snapshot_uses_original_options_and_cluster_qualified_job_id(self):
         original = (self.project / 'slurm.options').read_text()
@@ -133,7 +144,7 @@ class PythonWorkflowTests(unittest.TestCase):
         result = self.execute('sbatch')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Submitted batch job 42', result.stdout)
-        self.assertEqual((self.project / 'logs/slurm-42.submission').read_text(), original)
+        self.assertEqual((self.project / 'logs/main.config_001-42.opt').read_text(), original)
         self.assertNotEqual((self.project / 'slurm.options').read_text(), original)
 
     def test_failed_batch_submission_creates_no_snapshot_or_local_run(self):
@@ -141,7 +152,7 @@ class PythonWorkflowTests(unittest.TestCase):
         result = self.execute('sbatch')
         self.assertEqual(result.returncode, 1)
         self.assertIn('Submission rejected', result.stderr)
-        self.assertEqual(list((self.project / 'logs').glob('*.submission')), [])
+        self.assertEqual(list((self.project / 'logs').glob('*.opt')), [])
         self.assertNotIn('Submitted batch job', result.stdout)
         self.assertNotIn('RESULT:', result.stdout)
 

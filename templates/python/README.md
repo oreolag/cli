@@ -194,10 +194,12 @@ generator writes to the configured temporary directory instead.
 Standalone `workflows/python/run.sh` calls `srun` or `sbatch` directly using the
 resource options. The job name is `python/<project>`, and the working directory
 is the project root. Batch submission creates `logs/` if missing, preserving
-existing files. Standard output goes to `logs/slurm-<job-id>.out`; errors go to
-`logs/slurm-<job-id>.err`. Batch submission also captures the project's options
-in memory before submitting and writes `logs/slurm-<job-id>.submission` after
-receiving the job ID. It records only resource options, not the odev-controlled
+existing files. Standard output goes to `logs/main.config_001-<job-id>.out`; errors go to
+`logs/main.config_001-<job-id>.err`. Batch submission also captures the project's options
+in memory before submitting and writes `logs/main.config_001-<job-id>.opt` after
+receiving the job ID. The prefix combines `main` with the selected configuration
+filename without `.json` (for example, `config_002.json` uses `main.config_002`).
+The `.opt` file records only resource options, not the odev-controlled
 job name/log paths or application config. A failed submission creates no snapshot.
 The batch script does not reread/print the options file. Local and foreground
 runs keep terminal output; foreground `srun` creates no submission snapshot.
