@@ -2,9 +2,9 @@
 
 set -euo pipefail
 
-# The project and its .venv must be accessible on the selected worker.
-# Slurm resource options are read from slurm.options by the workflow's
-# run.sh and passed to sbatch before this script starts.
+# The project and application must be accessible on the selected worker.
+# Slurm resource options are passed to sbatch before this script starts.
+# Arguments: <config> <application> [application arguments...]
 
 # format
 bold=$(tput bold 2>/dev/null || true)
@@ -16,6 +16,8 @@ PROJECT_PATH="${SLURM_SUBMIT_DIR:?Submit this script using sbatch}"
 
 # inputs
 config="${1:?Configuration file required}"
+shift
+: "${1:?Application command required}"
 
 # change directory
 cd "$PROJECT_PATH" || exit 1
@@ -35,5 +37,4 @@ echo ""
 srun \
   --cpus-per-task="${SLURM_CPUS_PER_TASK:-1}" \
   --chdir="$PROJECT_PATH" \
-  "$PROJECT_PATH/.venv/bin/python" "$PROJECT_PATH/main.py" \
-  --config "$PROJECT_PATH/$config"
+  "$@"
