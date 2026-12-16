@@ -65,6 +65,25 @@ time=$(awk '
   }
 ' "${SLURM_PATH}/slurm.conf")
 
+# memory per node (all configured RAM, in MiB)
+memory=$(awk -v node="$hostname" '
+  /^[[:space:]]*#/ { next }
+  $1 == "NodeName=" node {
+    for (i = 1; i <= NF; i++) {
+      if ($i ~ /^RealMemory=/) {
+        sub(/^RealMemory=/, "", $i)
+        print $i
+        exit
+      }
+    }
+  }
+' "${SLURM_PATH}/slurm.conf")
+if [[ ! "$memory" =~ ^[1-9][0-9]*$ ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_value -- \
+    "RealMemory for $hostname" "$memory" "positive integer in MiB"
+  exit 1
+fi
+
 # ntasks
 ntasks="1"
 
@@ -122,5 +141,6 @@ printf '%s\n' "--time=$time" >> "$OUTPUT_PATH/slurm.options"
 printf '%s\n' "--ntasks=$ntasks" >> "$OUTPUT_PATH/slurm.options"
 printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$OUTPUT_PATH/slurm.options"
 printf '%s\n' "--cpus-per-task=$cpus_per_task" >> "$OUTPUT_PATH/slurm.options"
+printf '%s\n' "--mem=$memory" >> "$OUTPUT_PATH/slurm.options"
 
 # author: https://github.com/jmoya82
