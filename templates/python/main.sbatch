@@ -23,9 +23,9 @@ shift
 cd "$PROJECT_PATH" || exit 1
 
 echo "${bold}Slurm job:${normal}"
-echo "Worker: $(hostname)"
-echo "Batch job: $SLURM_JOB_ID"
-echo "Date: $(date '+%Y-%m-%d %H:%M:%S %Z')"
+printf 'Job ID:   %s\n' "$SLURM_JOB_ID"
+printf 'Worker:   %s\n' "$(hostname)"
+printf 'Started:  %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
 #echo "Working directory: $PWD"
 echo ""
 
