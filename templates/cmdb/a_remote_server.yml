@@ -95,12 +95,15 @@ devices:
     count: 32 # "$ODEV_PATH/src/cmdb_get_cpu.sh"
     list: "0-31" # cat /sys/devices/system/cpu/online
     memory: "256GB" # "$ODEV_PATH/src/cmdb_get_memory.sh"
-    storage: "3.8TB" # Available: "$ODEV_PATH/src/cmdb_get_storage.sh" TB
+    storage:
+      total: "4GB" # Use: "$ODEV_PATH/src/cmdb_get_storage.sh" GB --metric total
+      user:
+        path: "/local"
+        capacity: "3GB" # Use: "$ODEV_PATH/src/cmdb_get_storage.sh" GB --path /local
     numa:
       - id: 0
         list: "0-15" # "$ODEV_PATH/src/cmdb_get_cpu.sh" 0
         memory: "128GB" # "$ODEV_PATH/src/cmdb_get_memory.sh" 0
-        storage: "1.9TB" # "$ODEV_PATH/src/cmdb_get_storage.sh" TB 0
         enoob: null
         enmgmt: [0]
         endata: [0]
@@ -109,7 +112,6 @@ devices:
       - id: 1
         list: "16-31" # "$ODEV_PATH/src/cmdb_get_cpu.sh" 1
         memory: "128GB" # "$ODEV_PATH/src/cmdb_get_memory.sh" 1
-        storage: "1.9TB" # Available: "$ODEV_PATH/src/cmdb_get_storage.sh" TB 1
         enoob: null
         enmgmt: null
         endata: null
