@@ -86,7 +86,7 @@ cpu_print() {
   total_memory=$(cmdb_print "$total_memory_system" "$total_memory_cmdb")
 
   # total storage
-  total_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT") || exit 1
+  total_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT" --metric total) || exit 1
 
   # print CPU information
   echo "  CPU model       : ${bold}$model_name${normal}"
