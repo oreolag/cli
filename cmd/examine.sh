@@ -75,10 +75,10 @@ fi
 
 # helper functions
 print_numa_table() {
-    local id="$1" cpus="$2" mem="$3" nvme="$4"
-    local nics="$5" gpus="$6" ads="$7"
+    local id="$1" cpus="$2" mem="$3"
+    local nics="$4" gpus="$5" ads="$6"
 
-    awk -F '\t' -v id="$id" -v cpus="$cpus" -v mem="$mem" -v nvme="$nvme" \
+    awk -F '\t' -v id="$id" -v cpus="$cpus" -v mem="$mem" \
         -v nics="$nics" -v gpus="$gpus" -v ads="$ads" \
         -v bold="$bold" -v reset="$normal" \
         -v nic_color="$COLOR_NIC" -v gpu_color="$COLOR_NVIDIA" -v accel_color="$COLOR_XILINX" \
@@ -124,7 +124,7 @@ print_numa_table() {
             }
         }
         END {
-            top = bold "NUMA " id reset " | CPUs: " cpus " | Memory: " mem " | Storage: " nvme
+            top = bold "NUMA " id reset " | CPUs: " cpus " | Memory: " mem
             inner_width = 2 + 7 * 3
             for (i = 1; i <= 8; i++) inner_width += widths[i]
             if (visible_length(top) + 2 > inner_width) {
@@ -258,10 +258,33 @@ total_memory_system=$(local_probe "$ODEV_PATH/src/cmdb_get_memory.sh")
 total_memory_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu memory)
 total_memory=$(cmdb_print "$total_memory_system" "$total_memory_cmdb")
 
-# total storage
-total_storage=$($ODEV_PATH/src/cmdb_get.py --db "$CMDB_PATH/$hostname.yml" cpu storage)
+# storage
+storage_cmdb="$(python3 - "$CMDB_PATH/$hostname.yml" "$ODEV_PATH/src" <<'PYSTORAGE'
+import sys
+sys.path.insert(0, sys.argv[2])
+from pathlib import Path
+from cmdb_get import load_yaml
+cpu = load_yaml(Path(sys.argv[1]))["devices"]["cpu"]
+if isinstance(cpu, list):
+    cpu = cpu[0]
+storage = cpu.get("storage") or {}
+if not isinstance(storage, dict):
+    storage = {}
+user = storage.get("user") or {}
+for value in (storage.get("total"), user.get("path"), user.get("capacity")):
+    print(value or "")
+PYSTORAGE
+)" || exit 1
+{
+    IFS= read -r total_storage
+    IFS= read -r user_storage_path
+    IFS= read -r user_storage_capacity
+} <<< "$storage_cmdb"
 if [[ "$local_server" == true ]]; then
-    total_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT") || exit 1
+    total_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT" --metric total) || exit 1
+    if [[ -n "$user_storage_path" ]]; then
+        user_storage_capacity=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT" --path "$user_storage_path") || exit 1
+    fi
 fi
 
 # print CPU information
@@ -269,7 +292,9 @@ fi
 echo "CPU model          : ${bold}$model_name${normal}"
 echo "CPU(s)             : ${bold}$cpu_count${normal}"
 echo "Total memory       : ${bold}$total_memory${normal}"
-echo "Total storage      : ${bold}$total_storage${normal}"
+echo "Total storage      : ${bold}${total_storage:-unknown}${normal}"
+#echo "User storage path  : ${bold}${user_storage_path:-unknown}${normal}"
+#echo "User storage capacity: ${bold}${user_storage_capacity:-unknown}${normal}"
 echo ""
 
 # Read NUMA IDs from the selected CMDB for both local and remote inspection.
@@ -295,11 +320,6 @@ for i in $numa_ids; do
     numa_memory_system=$(local_probe "$ODEV_PATH/src/cmdb_get_memory.sh" $i)
     numa_memory_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu numa $i memory)
     numa_memory=$(cmdb_print "$numa_memory_system" "$numa_memory_cmdb")
-    # storage
-    numa_storage=$($ODEV_PATH/src/cmdb_get.py --db "$CMDB_PATH/$hostname.yml" cpu numa $i storage)
-    if [[ "$local_server" == true ]]; then
-        numa_storage=$("$ODEV_PATH/src/cmdb_get_storage.sh" "$STORAGE_UNIT" "$i") || exit 1
-    fi
     # endata NICs
     endata_idx_cmdb=$($ODEV_PATH/src/cmdb_get.py --db $CMDB_PATH/$hostname.yml cpu numa $i endata)
     endata_num_cmdb=$(wc -w <<< "$endata_idx_cmdb")
@@ -438,7 +458,7 @@ for i in $numa_ids; do
     done
 
     # Size all columns together before printing this NUMA table.
-    print_numa_table "$i" "$numa_cpus" "$numa_memory" "$numa_storage" "$endata_num_ifconfig" "$gpu_num_lspci" "$accel_num_lspci"
+    print_numa_table "$i" "$numa_cpus" "$numa_memory" "$endata_num_ifconfig" "$gpu_num_lspci" "$accel_num_lspci"
 
 done
 
