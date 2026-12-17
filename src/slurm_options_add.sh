@@ -84,6 +84,25 @@ if [[ ! "$memory" =~ ^[1-9][0-9]*$ ]]; then
   exit 1
 fi
 
+# temporary disk per node (configured capacity, in MiB)
+tmp_disk=$(awk -v node="$hostname" '
+  /^[[:space:]]*#/ { next }
+  $1 == "NodeName=" node {
+    for (i = 1; i <= NF; i++) {
+      if ($i ~ /^TmpDisk=/) {
+        sub(/^TmpDisk=/, "", $i)
+        print $i
+        exit
+      }
+    }
+  }
+' "${SLURM_PATH}/slurm.conf")
+if [[ -n "$tmp_disk" && ! "$tmp_disk" =~ ^(0|[1-9][0-9]*)$ ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_value -- \
+    "TmpDisk for $hostname" "$tmp_disk" "nonnegative integer in MiB"
+  exit 1
+fi
+
 # ntasks
 ntasks="1"
 
@@ -142,5 +161,8 @@ printf '%s\n' "--ntasks=$ntasks" >> "$OUTPUT_PATH/slurm.options"
 printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$OUTPUT_PATH/slurm.options"
 printf '%s\n' "--cpus-per-task=$cpus_per_task" >> "$OUTPUT_PATH/slurm.options"
 printf '%s\n' "--mem=$memory" >> "$OUTPUT_PATH/slurm.options"
+if [[ -n "$tmp_disk" && "$tmp_disk" != "0" ]]; then
+  printf '%s\n' "--tmp=$tmp_disk" >> "$OUTPUT_PATH/slurm.options"
+fi
 
 # author: https://github.com/jmoya82
