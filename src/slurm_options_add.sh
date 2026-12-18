@@ -19,29 +19,22 @@ normal=$(tput sgr0)
 SLURM_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths slurm)"
 TMP_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths tmp)"
 
+#get hostname
+url="${HOSTNAME}"
+hostname="${url%%.*}"
+
 # inputs
 OUTPUT_PATH="${1:-"$TMP_PATH"}"
 username="$(id -un)"
 OUTPUT_FILE="$OUTPUT_PATH/slurm.options_$username"
 
-# get reserved servers, including the current host when booked
-my_servers=$(ODEV_BOOKING_OUTPUT_TERM=dumb python3 "$ODEV_PATH/booking/client.py" \
-  --odev-path "$ODEV_PATH" --list --active | awk -F ' : ' '
-  /^\| / && NF == 7 {
-    server = $2
-    sub(/[[:space:]]+$/, "", server)
-    sub(/\..*$/, "", server)
-    if (server != "Server" && server != "") print server
-  }
-' | LC_ALL=C sort -u) || {
+# get reserved servers
+my_servers="$hostname"
+my_servers+=" $(python3 "$ODEV_PATH/booking/client.py" \
+  --odev-path "$ODEV_PATH" --booked-hosts)" || {
   rm -f -- "$OUTPUT_FILE"
   exit 1
 }
-
-if [[ -z "$my_servers" ]]; then
-  rm -f -- "$OUTPUT_FILE"
-  exit 0
-fi
 
 # partition
 partition_name=$(awk '
