@@ -10,27 +10,36 @@ CLI_NAME="odev"
 COMMAND="$(basename "$SCRIPT_DIR")"
 ODEV_PATH="${ODEV_PATH:-"$(dirname "$SCRIPT_DIR")"}"
 
-# get hostname
-url="${HOSTNAME:-$(hostname -s)}"
-hostname="${url%%.*}"
-
 # format
 bold=$(tput bold)
 italic=$(tput sitm 2>/dev/null || true)
 normal=$(tput sgr0)
 
 # constants
-CMDB_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths cmdb)"
-INVENTORY_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths inventory)"
 SLURM_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths slurm)"
 TMP_PATH="$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths tmp)"
 
 # inputs
 OUTPUT_PATH="${1:-"$TMP_PATH"}"
+username="$(id -un)"
+OUTPUT_FILE="$OUTPUT_PATH/slurm.options_$username"
 
-# get reserved servers
-my_servers="$hostname"
-my_servers+=" $(python3 "$ODEV_PATH/booking/client.py" --odev-path "$ODEV_PATH" --booked-hosts)" || exit 1
+# get reserved servers, including the current host when booked
+my_servers=$(ODEV_BOOKING_OUTPUT_TERM=dumb python3 "$ODEV_PATH/booking/client.py" \
+  --odev-path "$ODEV_PATH" --list --active | awk -F ' : ' '
+  /^\| / && NF == 7 {
+    server = $2
+    sub(/[[:space:]]+$/, "", server)
+    sub(/\..*$/, "", server)
+    if (server != "Server" && server != "") print server
+  }
+' | LC_ALL=C sort -u) || exit 1
+
+if [[ -z "$my_servers" && -z "${1:-}" ]]; then
+  mkdir -p "$OUTPUT_PATH"
+  > "$OUTPUT_FILE"
+  exit 0
+fi
 
 # partition
 partition_name=$(awk '
@@ -45,12 +54,8 @@ partition_name=$(awk '
   }
 ' "${SLURM_PATH}/slurm.conf")
 
-# nodelist
-#nodelist=$(printf '%s\n' $my_servers | paste -sd ',' -)
-nodelist="$hostname"
-
 # nodes
-nodes=$(printf '%s\n' "$nodelist" | awk -F',' '{print NF}')
+nodes="1"
 
 # time
 time=$(awk '
@@ -65,104 +70,70 @@ time=$(awk '
   }
 ' "${SLURM_PATH}/slurm.conf")
 
-# memory per node (all configured RAM, in MiB)
-memory=$(awk -v node="$hostname" '
-  /^[[:space:]]*#/ { next }
-  $1 == "NodeName=" node {
-    for (i = 1; i <= NF; i++) {
-      if ($i ~ /^RealMemory=/) {
-        sub(/^RealMemory=/, "", $i)
-        print $i
-        exit
-      }
-    }
-  }
-' "${SLURM_PATH}/slurm.conf")
-if [[ ! "$memory" =~ ^[1-9][0-9]*$ ]]; then
-  python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_value -- \
-    "RealMemory for $hostname" "$memory" "positive integer in MiB"
-  exit 1
-fi
-
-# temporary disk per node (configured capacity, in MiB)
-tmp_disk=$(awk -v node="$hostname" '
-  /^[[:space:]]*#/ { next }
-  $1 == "NodeName=" node {
-    for (i = 1; i <= NF; i++) {
-      if ($i ~ /^TmpDisk=/) {
-        sub(/^TmpDisk=/, "", $i)
-        print $i
-        exit
-      }
-    }
-  }
-' "${SLURM_PATH}/slurm.conf")
-if [[ -n "$tmp_disk" && ! "$tmp_disk" =~ ^(0|[1-9][0-9]*)$ ]]; then
-  python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_value -- \
-    "TmpDisk for $hostname" "$tmp_disk" "nonnegative integer in MiB"
-  exit 1
-fi
-
 # ntasks
 ntasks="1"
 
 # ntasks-per-node
 ntasks_per_node="1"
 
-# loop through reserved servers
-cpus_per_task=()
+# loop through reserved servers configured as Slurm workers
+nodelist=""
+cpus_per_task=""
+memory=""
+tmp_disk=""
 for server in $my_servers; do
-  server="${server%%.*}"
-  if [[ "$server" == "$hostname" ]]; then
-    cmdb_file="$CMDB_PATH/$server.yml"
-  else
-    cmdb_file="$CMDB_PATH/cmdb/$server.yml"
+  resources=$(awk -v node="$server" '
+    $1 == "NodeName=" node {
+      cpus = memory = disk = ""
+      for (i = 2; i <= NF && $i !~ /^#/; i++) {
+        if ($i ~ /^CPUs=./) cpus = substr($i, 6)
+        if ($i ~ /^RealMemory=./) memory = substr($i, 12)
+        if ($i ~ /^TmpDisk=./) disk = substr($i, 9)
+      }
+      print cpus "|" memory "|" disk
+      exit
+    }
+  ' "${SLURM_PATH}/slurm.conf") || exit 1
+  [[ -n "$resources" ]] || continue
+  IFS='|' read -r cpu_count node_memory node_disk <<< "$resources"
+
+  # use the minimum per-node resources, leaving missing values empty
+  if [[ -z "$nodelist" || -z "$cpu_count" ]] || {
+    [[ -n "$cpus_per_task" ]] && (( cpu_count < cpus_per_task ))
+  }; then
+    cpus_per_task="$cpu_count"
   fi
-
-  # cpus-per-task
-  cpu_count=$(python3 "$ODEV_PATH/src/cmdb_get.py" --db "$cmdb_file" cpu count) || exit 1
-  cpus_per_task+=("$cpu_count")
-
-  # more
-
+  if [[ -z "$nodelist" || -z "$node_memory" ]] || {
+    [[ -n "$memory" ]] && (( node_memory < memory ))
+  }; then
+    memory="$node_memory"
+  fi
+  if [[ -z "$nodelist" || -z "$node_disk" ]] || {
+    [[ -n "$tmp_disk" ]] && (( node_disk < tmp_disk ))
+  }; then
+    tmp_disk="$node_disk"
+  fi
+  nodelist="${nodelist:+$nodelist,}$server"
 done
 
-#cpus=$(awk -v hostname="$hostname" '
-#  /^[[:space:]]*#/ { next }
-#  {
-#    node = ""
-#    cpu_count = ""
-#    for (i = 1; i <= NF; i++) {
-#      if ($i ~ /^NodeName=/)
-#        node = substr($i, 10)
-#      if ($i ~ /^CPUs=/)
-#        cpu_count = substr($i, 6)
-#    }
-#    if (node == hostname) {
-#      print cpu_count
-#      exit
-#    }
-#  }
-#' "${SLURM_PATH}/slurm.conf")
+if [[ -z "$nodelist" ]]; then
+  printf '%s\n' 'No active bookings for configured Slurm workers.' >&2
+  exit 1
+fi
 
-# get maximum values
-cpus_per_task=$(printf '%s\n' "${cpus_per_task[@]}" | sort -nr | head -n 1)
-
-# create slurm.options after all CMDB values have been read
+# create slurm.options after all worker values have been read
 mkdir -p "$OUTPUT_PATH"
-> "$OUTPUT_PATH/slurm.options"
+> "$OUTPUT_FILE"
 
 # add to slurm.options
-printf '%s\n' "--partition=$partition_name" >> "$OUTPUT_PATH/slurm.options"
-printf '%s\n' "--nodelist=$nodelist" >> "$OUTPUT_PATH/slurm.options"
-printf '%s\n' "--nodes=$nodes" >> "$OUTPUT_PATH/slurm.options"
-printf '%s\n' "--time=$time" >> "$OUTPUT_PATH/slurm.options"
-printf '%s\n' "--ntasks=$ntasks" >> "$OUTPUT_PATH/slurm.options"
-printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$OUTPUT_PATH/slurm.options"
-printf '%s\n' "--cpus-per-task=$cpus_per_task" >> "$OUTPUT_PATH/slurm.options"
-printf '%s\n' "--mem=$memory" >> "$OUTPUT_PATH/slurm.options"
-if [[ -n "$tmp_disk" && "$tmp_disk" != "0" ]]; then
-  printf '%s\n' "--tmp=$tmp_disk" >> "$OUTPUT_PATH/slurm.options"
-fi
+printf '%s\n' "--partition=$partition_name" >> "$OUTPUT_FILE"
+printf '%s\n' "--nodelist=$nodelist" >> "$OUTPUT_FILE"
+printf '%s\n' "--nodes=$nodes" >> "$OUTPUT_FILE"
+printf '%s\n' "--time=$time" >> "$OUTPUT_FILE"
+printf '%s\n' "--ntasks=$ntasks" >> "$OUTPUT_FILE"
+printf '%s\n' "--ntasks-per-node=$ntasks_per_node" >> "$OUTPUT_FILE"
+printf '%s\n' "--cpus-per-task=$cpus_per_task" >> "$OUTPUT_FILE"
+printf '%s\n' "--mem=$memory" >> "$OUTPUT_FILE"
+printf '%s\n' "--tmp=$tmp_disk" >> "$OUTPUT_FILE"
 
 # author: https://github.com/jmoya82

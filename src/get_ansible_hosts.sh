@@ -59,7 +59,7 @@ else
 fi
 
 if [[ "$EUID" == 0 ]]; then
-  chown "$username" "$inventory"
+  chown "$username:" "$inventory"
 fi
 mv -fT -- "$inventory" "$INVENTORY_PATH/hosts_$username"
 if [[ "$status" != 0 ]]; then
