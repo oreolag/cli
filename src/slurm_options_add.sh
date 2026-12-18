@@ -33,11 +33,13 @@ my_servers=$(ODEV_BOOKING_OUTPUT_TERM=dumb python3 "$ODEV_PATH/booking/client.py
     sub(/\..*$/, "", server)
     if (server != "Server" && server != "") print server
   }
-' | LC_ALL=C sort -u) || exit 1
+' | LC_ALL=C sort -u) || {
+  rm -f -- "$OUTPUT_FILE"
+  exit 1
+}
 
-if [[ -z "$my_servers" && -z "${1:-}" ]]; then
-  mkdir -p "$OUTPUT_PATH"
-  > "$OUTPUT_FILE"
+if [[ -z "$my_servers" ]]; then
+  rm -f -- "$OUTPUT_FILE"
   exit 0
 fi
 
